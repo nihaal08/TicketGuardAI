@@ -7,7 +7,8 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: shared _paths.py helper + verify_models.py (24/24 checks pass)
+Last update: caveat remedies — bot threshold tuning (Cell 6b), spam+fraud
+             keyword ensemble (fraud_rule.py, Cell 9 in 02)
              fixed CSV path resolution, comment cleanup after renames
 
 --------------------------------------------------------------------------------
@@ -68,6 +69,8 @@ TicketGuard-AI/
 │   │                                     works from any working directory)
 │   ├── verify_models.py                 (24-check artifact test: loads every saved
 │   │                                     model, predicts on new inputs)
+│   ├── fraud_rule.py                    (phishing/fraud keyword rules +
+│   │                                     flag_ticket() ensemble with spam score)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
@@ -118,6 +121,8 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
     ROC-AUC 0.991 ; threshold 0.50 (sweep included)
   - Caveat: SMS-domain text vs longer support tickets -> retrain on labelled
     ticket spam before quoting production precision.
+  - Ensemble (Cell 9): flag_ticket() = model score OR fraud_rule.py keywords
+    -> catches borderline phishing (score ~0.55) via explainable rules.
   - Artefact: artifacts/spam_detection/spam_flagger.joblib
 
 03_bot_screening.ipynb         (Module 2)
@@ -127,7 +132,10 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
     account_age_days, text_reuse.
   - SMOTE + LogisticRegression; test accuracy 0.84; per-scenario
     precision@B / recall@B / ROC-AUC reported (hard bots intentionally weaker).
-  - score_submission() predicts on new sessions.
+  - Threshold tuning (Cell 6b): best-F1 threshold 0.40; high-precision
+    operating point 0.65 recommended for the daily review budget (precision
+    >= 0.90). Borderline humans (~0.54) are a documented limitation.
+  - score_submission() predicts on new sessions; bundle stores 'threshold'.
   - Artefact: artifacts/bot_screening/bot_screener.joblib
 
 04_category_prediction.ipynb   (routing support)
