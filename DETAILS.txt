@@ -1,0 +1,221 @@
+================================================================================
+TICKETGUARD — PROJECT DETAILS
+================================================================================
+AI-based extension of the CompassIQ ticket-management concept.
+Repository : https://github.com/nihaal08/TicketGuardAI  (branch: main)
+Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
+Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
+             Workload-Aware Routing for Customer Support"
+Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
+Last update: initial ML pipeline completion + rule-based priority + first push
+
+--------------------------------------------------------------------------------
+1. WHAT THE PROJECT IS
+--------------------------------------------------------------------------------
+A web-based customer-support ticket platform (Flask + SQLite, browser UI) with
+THREE advisory AI modules sharing one ticket database:
+
+  Module 1 — Duplicate detection : MinHash + LSH candidate retrieval, verified
+             by exact Jaccard (word 3-gram shingles) AND TF-IDF cosine, inside
+             a 14-day submission window. Produces merge PROPOSALS for agents —
+             never merges/deletes/closes automatically.
+
+  Module 2 — Bot screening       : scores how bot-like a submission *pattern* is
+             using submission rate, timing, account age and text reuse. High
+             scores go to a supervisor review queue with a daily budget.
+             Advisory only — never blocks accounts.
+
+  Module 3 — Workload-aware routing : waiting tickets are assigned to agents in
+             5-minute batches by an Integer Linear Program (PuLP 2.9.0 + CBC),
+             minimising priority-weighted handling time within capacity limits.
+             Greedy least-loaded fallback if the solver fails. A SimPy
+             discrete-event simulation compares ILP vs round-robin vs
+             least-loaded over repeated seeds.
+
+Supporting components:
+  - Spam flagging        : TF-IDF + LogisticRegression flags spam/ham ticket
+                           text (SUPPLEMENTARY — not in the synopsis module list;
+                           overlaps conceptually with bot screening).
+  - Category prediction  : LinearSVC predicts ticket topic -> department, feeds
+                           routing skill/eligibility checks.
+  - Rule-based priority  : transparent keyword + SLA-breach-bump classifier
+                           (priority_rules.py) — replaces random priority
+                           sampling in the simulation.
+
+Design rule across ALL modules: AI proposes/scores/assigns; a human always
+decides. Nothing is auto-merged, auto-blocked or auto-closed.
+
+--------------------------------------------------------------------------------
+2. PROJECT STRUCTURE
+--------------------------------------------------------------------------------
+TicketGuard-AI/
+├── DETAILS.txt                          <- this file
+├── TicketGuard_Complete_Reference_Guide_v4.pdf   (full blueprint, ~1900 lines)
+├── Dataset/                             (3 CSVs — see §3)
+├── CompassIQ/                           (reference copy of previous-semester
+│                                          project: templates, schema, models;
+│                                          NOT the base of TicketGuard)
+├── ml_pipelines/                        (all ML/experiment code — Jupyter)
+│   ├── 01_duplicate_detection.ipynb
+│   ├── 02_spam_detection.ipynb
+│   ├── 03_bot_screening.ipynb
+│   ├── 04_category_prediction.ipynb
+│   ├── 05_routing_simulation.ipynb
+│   ├── priority_rules.py                (rule-based priority classifier)
+│   ├── processed/                       (experiment outputs)
+│   └── artifacts/                       (saved models + configs)
+└── venv/                                (Python 3.11 virtualenv — NOT in git)
+
+--------------------------------------------------------------------------------
+3. DATASETS (Dataset/)
+--------------------------------------------------------------------------------
+  spam_messages.csv               5,572 rows | SMS Spam Collection format
+      -> 02_spam_detection.ipynb
+
+  it_support_tickets.csv         47,837 rows | 8 topic labels
+      (Document, Topic_group)     -> 01_duplicate_detection.ipynb (pool)
+                                 -> 04_category_prediction.ipynb (training)
+                                 -> 05_routing_simulation.ipynb (arrival texts)
+
+  routing_calibration_tickets.csv 20,000 rows | dated support tickets
+      (Ticket_ID, Customer_Name, Customer_Email, Ticket_Subject,
+       Ticket_Description, Issue_Category, Priority_Level, Ticket_Channel,
+       Submission_Date, Resolution_Time_Hours, Assigned_Agent,
+       Satisfaction_Score)
+      -> 05_routing_simulation.ipynb — AGGREGATE STATS ONLY
+         (arrival rate 27.4/day, priority mix, per-category median hours)
+      WARNING: contains names/emails — included in the public repo by user
+      decision; consider a sanitised version later.
+
+--------------------------------------------------------------------------------
+4. ML PIPELINES — RESULTS (all verified end-to-end in venv)
+--------------------------------------------------------------------------------
+Run order: 01 -> 02 -> 03 -> 04 -> 05 (top-to-bottom each notebook).
+Test runner used during dev: executes every cell and reports ALL CELLS OK.
+
+01_duplicate_detection.ipynb   (Module 1)
+  - Pool: it_support_tickets.csv, 47,837 rows -> 0 exact dupes; demo caps at
+    MAX_POOL=8000 (set None for full run; LSH build takes minutes).
+  - Index: 128-perm MinHash, LSH threshold 0.4; verify Jaccard>=0.30 AND
+    TF-IDF cosine>=0.55.
+  - Sanity: 50/50 pool tickets self-retrieve; unrelated ticket -> no candidates.
+  - 14-day window tested on routing_calibration_tickets.csv (day-resolution
+    dates): 33 candidate pairs found. Pool file has NO dates — limitation noted.
+  - 463 candidate pairs exported to
+    processed/duplicate_labelling_worksheet.csv for MANUAL labelling
+    (label_r1, label_r2, final_label) — required before P/R/F1 (Cell 10).
+  - Artefact: artifacts/duplicate_detection/duplicate_model.pkl (~35 MB)
+
+02_spam_detection.ipynb        (SUPPLEMENTARY)
+  - TF-IDF (1-2 grams, 5000 feats) + LogisticRegression(class_weight=balanced)
+  - Test: accuracy 0.987 | precision 0.965 | recall 0.933 | F1 0.949 |
+    ROC-AUC 0.991 ; threshold 0.50 (sweep included)
+  - Caveat: SMS-domain text vs longer support tickets -> retrain on labelled
+    ticket spam before quoting production precision.
+  - Artefact: artifacts/spam_detection/spam_flagger.joblib
+
+03_bot_screening.ipynb         (Module 2)
+  - Synthetic session generator: Human / Bot-standard / Bot-hard classes
+    (guide §5.3) — 4,000 sessions.
+  - 6 features: rate_1h, rate_24h, min_gap_seconds, night_share,
+    account_age_days, text_reuse.
+  - SMOTE + LogisticRegression; test accuracy 0.84; per-scenario
+    precision@B / recall@B / ROC-AUC reported (hard bots intentionally weaker).
+  - score_submission() predicts on new sessions.
+  - Artefact: artifacts/bot_screening/bot_screener.joblib
+
+04_category_prediction.ipynb   (routing support)
+  - it_support_tickets.csv: 47,833 docs, 8 imbalanced topics.
+  - LinearSVC best: accuracy 0.858 | macro F1 0.857
+    (LogReg 0.854, MultinomialNB 0.771)
+  - Per-class F1: Purchase 0.90, Storage 0.90, Access 0.89 best;
+    Administrative rights 0.76 weakest.
+  - predict_category(text) -> {topic, department, confidence}
+  - TOPIC_TO_DEPT maps 8 topics -> 4 routing departments
+    (Technical/Billing/Account/General Inquiry). ASSUMPTION — confirm with
+    supervisor; dataset topics != CompassIQ's 5 categories.
+  - Artefact: artifacts/category_prediction/category_predictor.joblib
+
+05_routing_simulation.ipynb    (Module 3)
+  - Calibration (aggregate only): arrival 27.4/day; priority mix
+    Low .386 / Med .379 / High .171 / Crit .065; category median hours
+    Technical 24, Account 31, Billing 32, General 32, Fraud 11.
+  - Agents: 5 (one per dept), capacity 10 each (decision D3).
+  - Priority weights 4/3/2/1 (decision D2). Open statuses:
+    Submitted, Under Review, In Progress.
+  - ILP (PuLP 2.9.0 + CBC, 10 s limit): min sum w*cost*x + 1000*w*u.
+    NOTE: guide's literal penalty 10*w is infeasible-scale (always cheaper to
+    leave unassigned) -> 1000*w used; documented in notebook.
+  - Deterministic tie-break by agent_id; unassigned -> supervisor queue.
+  - Simulation: SimPy 24h day, Poisson arrivals x rate multiplier,
+    3 policies x seeds; paired Wilcoxon on tta_mean_h.
+  - Categories for arrivals = departments predicted by 04 model on 3,000
+    real ticket texts (Cell 6b): General 45%, Technical 34%, Account 15%,
+    Billing 5% -> General Inquiry agent saturates -> unassigned>0 is
+    CORRECT overflow behaviour, not a bug.
+  - Priority now rule-based on real text (priority_rules.py, Cell 6d):
+    emergent mix Low .514 / Med .259 / High .224 / Crit .003.
+  - CompassIQ compatibility contract documented (Cell 2b/6c): every
+    assignment writes deptid AND assigned_agent_id; claim fallback preserved.
+  - Artefacts: artifacts/routing/routing_config.json + routing_summary.csv
+
+priority_rules.py             (shared module — Flask services will import it)
+  - predict_priority(text, hours_open, sla_hours) -> {priority, reason, bumped}
+  - Tiers: Critical (outage/breach/legal/double-charge) -> High (urgent,
+    broken, cannot, refund, down) -> Low (thanks/feedback/status) ->
+    Medium (default; how-to, slow/intermittent).
+  - SLA breach (>sla_hours open) bumps one level.
+  - WHY RULES NOT ML: calibration Priority_Level labels are random vs text
+    (verified) — an ML classifier would learn noise.
+
+--------------------------------------------------------------------------------
+5. HOW TO RUN
+--------------------------------------------------------------------------------
+  Windows PowerShell:
+    cd C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
+    .\venv\Scripts\Activate.ps1
+    # notebooks: open in VS Code -> select kernel .\venv\Scripts\python.exe
+    # or: jupyter notebook ml_pipelines/
+
+  Standalone priority demo:
+    python ml_pipelines\priority_rules.py
+
+Dependencies (installed in venv only — nothing in system Python):
+  pulp==2.9.0 (PINNED — PuLP 4.x breaks API), datasketch, simpy==4.1.2,
+  flask, flask-wtf, python-dotenv, scikit-learn, imbalanced-learn, joblib,
+  numpy, pandas, nltk, scipy, pytest, jupyter(optional)
+
+--------------------------------------------------------------------------------
+6. OPEN DECISIONS / ASSUMPTIONS (from guide — confirm with supervisor)
+--------------------------------------------------------------------------------
+  D1 Module set      : synopsis = duplicate + bot + routing (spam notebook is
+                       supplementary; duplicate detection restored).
+  D2 Priority weights: 4/3/2/1 proposed.
+  D3 Capacity/skills : capacity=10, home-department skills assumed.
+  Category->dept map : 8 IT topics -> 4 departments is an assumption.
+  Duplicate labels   : worksheet needs 2 human reviewers (Cohen's kappa).
+  Bot labels         : synthetic by design (guide §5.3 acknowledges this).
+  Simulation seeds   : demo uses 1-5; report needs SEEDS=range(1,31) and
+                       RATE_MULTS=[1.0,3.0,5.0] for full experiment.
+
+--------------------------------------------------------------------------------
+7. PENDING / TODO
+--------------------------------------------------------------------------------
+  [ ] Fill duplicate_labelling_worksheet.csv labels -> Cell 10 gives P/R/F1.
+  [ ] Decide spam notebook: keep as supplementary or remove (not in synopsis).
+  [ ] Fix synopsis wording: it says "extends the CompassIQ triage system" —
+      TicketGuard is standalone; reword if needed.
+  [ ] Run full 30-seed x 3-rate simulation for report numbers.
+  [ ] Phase 0+: assemble Flask app — DB migration (8 new tables:
+      duplicate_candidates, bot_scores, bot_reviews, review_budget,
+      agent_skills, agent_capacity, routing_batches, ticket_assignments),
+      services/ layer loading artifacts/*.joblib|pkl, frontend, TC-01..21.
+  [ ] Fraud keyword rule (fraud_rule.py) — code exists verbatim in guide.
+  [ ] Sanitised version of routing_calibration_tickets.csv (PII) — optional.
+
+--------------------------------------------------------------------------------
+8. KEY RESULTS SNAPSHOT (for report)
+--------------------------------------------------------------------------------
+  Spam F1 0.949 | Category macro-F1 0.857 | Bot test acc 0.84 |
+  ILP solver: Optimal on demo batch; sim shows ILP vs baselines over seeds.
+================================================================================
