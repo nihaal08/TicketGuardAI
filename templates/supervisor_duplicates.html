@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Duplicate Review — TicketGuard{% endblock %}
+{% block content %}
+<div class="card"><div class="card-pad" style="display:flex;justify-content:space-between;align-items:center">
+  <h2>Pending duplicate proposals</h2><a class="btn ghost sm" href="{{ url_for('supervisor_dashboard') }}">Back</a>
+</div>
+{% if rows %}
+<table><thead><tr><th>New ticket</th><th>Candidate</th><th>Scores</th><th>Stage</th><th>Decision</th></tr></thead><tbody>
+{% for r in rows %}
+<tr>
+  <td style="max-width:280px"><span class="mono">{{ r.new_ticketno }}</span><div class="small"><b>{{ r.new_subject }}</b></div><div class="small muted">{{ (r.new_description or '')[:120] }}</div></td>
+  <td style="max-width:280px"><span class="mono">{{ r.candidate_ticketno or '—' }}</span><div class="small"><b>{{ r.candidate_subject or '—' }}</b></div><div class="small muted">{{ (r.candidate_description or r.matched_text or '')[:120] }}</div></td>
+  <td class="small">J {{ '%.3f'|format(r.jaccard or 0) }}{% if r.cosine %}<br>C {{ '%.3f'|format(r.cosine) }}{% endif %}</td>
+  <td class="small">{{ r.stage }}</td>
+  <td>
+    <form method="post" action="{{ url_for('duplicate_decision', cid=r.id) }}" class="actions" style="margin:0">
+      <button class="btn ok sm" name="decision" value="approved" type="submit">Approve</button>
+      <button class="btn bad sm" name="decision" value="rejected" type="submit">Reject</button>
+      <button class="btn ghost sm" name="decision" value="unsure" type="submit">Unsure</button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">No pending duplicate proposals.</div>{% endif %}
+</div>
+{% endblock %}

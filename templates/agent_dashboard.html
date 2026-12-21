@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Agent Queue — TicketGuard{% endblock %}
+{% block content %}
+<div class="grid cols-3" style="margin-bottom:1rem">
+  <div class="card stat"><div class="label">Assigned open</div><div class="value">{{ stats.assigned_open }}</div></div>
+  <div class="card stat"><div class="label">Assigned total</div><div class="value">{{ stats.assigned_total }}</div></div>
+  <div class="card stat"><div class="label">Claimable in dept</div><div class="value">{{ stats.claimable }}</div></div>
+</div>
+<div class="two">
+  <div class="card"><div class="card-pad"><h2>Claimable in {{ g.user.department }}</h2></div>
+    <table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    {% for t in claimable %}<tr><td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td><td>{{ t.subject }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td><td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">Nothing claimable.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="card"><div class="card-pad"><h2>Assigned to me</h2></div>
+    <table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    {% for t in assigned %}<tr><td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td><td>{{ t.subject }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td><td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No assigned tickets.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

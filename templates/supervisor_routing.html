@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Routing — TicketGuard{% endblock %}
+{% block content %}
+<div class="grid cols-3" style="margin-bottom:1rem">
+  <div class="card stat"><div class="label">Waiting</div><div class="value">{{ waiting|length }}</div></div>
+  <div class="card stat"><div class="label">Supervisor queue</div><div class="value">{{ unassigned|length }}</div></div>
+  <div class="card stat"><div class="label">Dry-run status</div><div class="value" style="font-size:1.1rem">{{ preview.status }}</div></div>
+</div>
+
+<div class="card card-pad" style="margin-bottom:1rem">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem">
+    <div><h2 style="margin:0">Routing batch</h2><p class="small muted" style="margin:.2rem 0 0">ILP assigns waiting tickets by priority weight, department skill and capacity. Unassigned overflow goes to the supervisor queue.</p></div>
+    <form method="post" action="{{ url_for('routing_run') }}"><button class="btn primary" type="submit">Run batch now</button></form>
+  </div>
+</div>
+
+<div class="two">
+  <div class="card"><div class="card-pad"><h2>Waiting tickets</h2></div>
+    <table><thead><tr><th>Ticket</th><th>Dept</th><th>Priority</th><th>Age</th><th>Assign</th></tr></thead><tbody>
+    {% for t in waiting %}
+    <tr>
+      <td><span class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></span><div class="small muted">{{ t.subject[:70] }}</div></td>
+      <td class="small">{{ t.department }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+      <td class="small muted">{{ t.created_at[:16] }}</td>
+      <td>
+        <form method="post" action="{{ url_for('routing_assign') }}" class="actions" style="margin:0">
+          <input type="hidden" name="ticket_id" value="{{ t.id }}">
+          <select name="agent_id" class="small" style="padding:.3rem">
+            {% for a in agents if a.department == t.department %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}
+          </select>
+          <button class="btn ghost sm" type="submit">Assign</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="5" class="empty">No waiting tickets.</td></tr>{% endfor %}
+    </tbody></table></div>
+
+  <div>
+    <div class="card" style="margin-bottom:1rem"><div class="card-pad"><h2>Supervisor queue (unassigned)</h2></div>
+      <table><thead><tr><th>Ticket</th><th>Dept</th><th>Priority</th></tr></thead><tbody>
+      {% for t in unassigned %}<tr><td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td><td class="small">{{ t.department }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td></tr>
+      {% else %}<tr><td colspan="3" class="empty">Empty.</td></tr>{% endfor %}
+      </tbody></table></div>
+    <div class="card"><div class="card-pad"><h2>Agent capacity</h2></div>
+      <table><thead><tr><th>Agent</th><th>Dept</th><th>Open/Cap</th><th>Available</th></tr></thead><tbody>
+      {% for a in agents %}<tr><td class="small">{{ a.name }}</td><td class="small">{{ a.department }}</td><td>{{ a.open_count }}/{{ a.max_open }}</td><td>{{ 'yes' if a.available else 'no' }}</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem"><div class="card-pad"><h2>Batch history</h2></div>
+<table><thead><tr><th>Batch</th><th>Started</th><th>Status</th><th>Objective</th><th>Assigned</th><th>Unassigned</th><th>Fallback</th></tr></thead><tbody>
+{% for b in batches %}<tr><td class="mono">#{{ b.id }}</td><td class="small muted">{{ b.started_at }}</td><td>{{ b.status }}</td><td>{{ b.objective if b.objective is not none else '—' }}</td><td>{{ b.assigned_count }}</td><td>{{ b.unassigned_count }}</td><td>{{ 'yes' if b.fallback_used else 'no' }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No batches yet — click “Run batch now”.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

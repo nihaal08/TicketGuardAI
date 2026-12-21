@@ -7,10 +7,11 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: flask_guide.txt added (Flask/frontend build reference); hybrid
-             duplicate backend service added (services/duplicate_service.py);
-             spam module removed earlier; notebooks renamed without numbers;
-             duplicate module fully evaluated (P=0.8715 R=1.0 F1=0.9313)
+Last update: demo Flask+SQLite+vanilla-JS web app added (app.py, db.py,
+             services/*, templates/, static/) — customer submit -> duplicate/
+             category/priority/fraud/bot -> ILP routing batch -> agent/supervisor
+             queues all verified end-to-end; flask_guide.txt remains the detailed
+             reference; hybrid duplicate backend service added earlier
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -73,8 +74,17 @@ TicketGuard-AI/
 │   │                                     model, predicts on new inputs)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
-├── services/                            (Flask backend layer — started)
-│   └── duplicate_service.py             (DuplicateChecker: rule + ML hybrid)
+├── app.py                               (Flask demo app — routes, auth, AI wiring)
+├── db.py                                (SQLite schema + seed; database/ is gitignored)
+├── services/                            (backend services)
+│   ├── duplicate_service.py             (DuplicateChecker: rule + ML hybrid)
+│   ├── category_service.py              (category_predictor.joblib wrapper)
+│   ├── priority_service.py              (priority_rules.py wrapper)
+│   ├── bot_service.py                   (bot_screener.joblib + DB features)
+│   ├── fraud_rule.py                    (Fraud & Security keyword rule)
+│   └── routing_service.py               (PuLP ILP batch + greedy fallback)
+├── templates/                           (Jinja HTML pages: customer/agent/supervisor)
+├── static/                              (vanilla CSS/JS — original TicketGuard theme)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
 
 --------------------------------------------------------------------------------
@@ -200,6 +210,12 @@ priority_rules.py             (shared module — Flask services will import it)
   Standalone priority demo:
     python ml_pipelines\priority_rules.py
 
+  Demo web app (Flask + SQLite + vanilla JS):
+    python app.py            # then open http://127.0.0.1:5000
+    # first run creates database/ticketguard.db and seeds demo users:
+    #   customer@ticketguard.local / tech.agent@ticketguard.local /
+    #   supervisor@ticketguard.local  (password: password123)
+
 Dependencies (installed in venv only — nothing in system Python):
   pulp==2.9.0 (PINNED — PuLP 4.x breaks API), datasketch, simpy==4.1.2,
   flask, flask-wtf, python-dotenv, scikit-learn, imbalanced-learn, joblib,
@@ -227,14 +243,12 @@ Dependencies (installed in venv only — nothing in system Python):
   [ ] Fix synopsis wording: it says "extends the CompassIQ triage system" —
       TicketGuard is standalone; reword if needed.
   [ ] Run full 30-seed x 3-rate simulation for report numbers.
-  [ ] Phase 0+: assemble Flask app — DB migration (8 new tables:
-      duplicate_candidates, bot_scores, bot_reviews, review_budget,
-      agent_skills, agent_capacity, routing_batches, ticket_assignments),
-      remaining services/ modules (bot/category/routing) + app.py wiring,
-      frontend, TC-01..21. duplicate_service.py is already in place;
-      flask_guide.txt has the full build order/routes/schema.
-  [ ] Fraud keyword rule for the Fraud & Security queue — code exists
-      verbatim in the guide (fraud_rule.py was removed with the spam module).
+  [x] Demo Flask app built and verified: customer submit -> duplicate/category/
+      priority/fraud/bot -> supervisor reviews -> ILP routing batch -> agent
+      queue. database/ is local-only (gitignored); detailed frontend design is
+      still future work per flask_guide.txt.
+  [ ] Fraud keyword rule is now implemented in services/fraud_rule.py and wired
+      into ticket creation (Fraud deptid=5 routing).
   [ ] Sanitised version of routing_calibration_tickets.csv (PII) — optional.
 
 --------------------------------------------------------------------------------

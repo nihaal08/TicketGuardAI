@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Register — TicketGuard{% endblock %}
+{% block content %}
+<div class="card card-pad" style="max-width:520px;margin:3rem auto">
+  <h2>Create customer account</h2>
+  <form class="form" method="post">
+    <div class="field"><label>Name</label><input name="name" required></div>
+    <div class="field"><label>Email</label><input type="email" name="email" required></div>
+    <div class="field"><label>Password</label><input type="password" name="password" minlength="6" required></div>
+    <button class="btn primary" type="submit">Register</button>
+  </form>
+</div>
+{% endblock %}

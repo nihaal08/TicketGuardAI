@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}TicketGuard — AI Ticket Operations{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="pill">MCA Final Project Demo</span>
+    <h1>Duplicate detection, bot screening and workload-aware routing.</h1>
+    <p>TicketGuard demonstrates three advisory AI modules over a live SQLite ticket workflow: find possible duplicates, score bot-like submission patterns, and assign waiting tickets with an ILP routing batch.</p>
+    <div class="actions">
+      <a class="btn primary" href="{{ url_for('register') }}">Create customer account</a>
+      <a class="btn ghost" href="{{ url_for('login') }}">Login</a>
+    </div>
+  </div>
+  <div class="card card-pad">
+    <h2>Demo logins</h2>
+    <div class="kv">
+      <b>Customer</b><span class="mono">customer@ticketguard.local / password123</span>
+      <b>Second customer</b><span class="mono">second.customer@ticketguard.local / password123</span>
+      <b>Agent</b><span class="mono">tech.agent@ticketguard.local / password123</span>
+      <b>Supervisor</b><span class="mono">supervisor@ticketguard.local / password123</span>
+    </div>
+    <p class="small muted" style="margin-top:.8rem">All AI outputs are advisory — humans still approve duplicates, bot reviews, and routing exceptions.</p>
+  </div>
+</section>
+
+<div class="grid cols-3">
+  <div class="card card-pad"><h2>1 · Duplicate detection</h2><p class="muted small">MinHash/LSH + Jaccard/TF-IDF proposals inside a 14-day window, plus a fast same-account rule.</p></div>
+  <div class="card card-pad"><h2>2 · Bot screening</h2><p class="muted small">GradientBoosting risk score from submission rate, timing, account age and text reuse.</p></div>
+  <div class="card card-pad"><h2>3 · Workload-aware routing</h2><p class="muted small">PuLP ILP batch assignment by priority, department skill and agent capacity.</p></div>
+</div>
+{% endblock %}

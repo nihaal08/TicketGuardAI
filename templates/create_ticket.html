@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}New Ticket — TicketGuard{% endblock %}
+{% block content %}
+<div class="card card-pad" style="max-width:860px;margin:0 auto">
+  <h2>Submit a support ticket</h2>
+  <p class="muted small">TicketGuard runs duplicate detection, category/priority prediction, fraud keyword screening and bot-risk scoring automatically. Everything is advisory.</p>
+  <form class="form" method="post">
+    <div class="field"><label>Subject</label><input id="subject" name="subject" required maxlength="200" placeholder="Brief summary"></div>
+    <div class="field"><label>Description</label><textarea id="description" name="description" required placeholder="What happened? Include error messages and steps."></textarea></div>
+    <button class="btn primary" type="submit">Submit ticket</button>
+  </form>
+</div>
+<div class="card card-pad" style="max-width:860px;margin:1rem auto"><h2>Live AI preview</h2><div id="aiPreview"></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const subj=document.getElementById('subject'), desc=document.getElementById('description');
+const run=debounce(()=>aiPreview('subject','description','aiPreview'),500);
+subj?.addEventListener('input',run); desc?.addEventListener('input',run);
+</script>
+{% endblock %}

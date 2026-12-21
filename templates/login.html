@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Login — TicketGuard{% endblock %}
+{% block content %}
+<div class="card card-pad" style="max-width:520px;margin:3rem auto">
+  <h2>Login</h2>
+  <form class="form" method="post">
+    <div class="field"><label>Email</label><input type="email" name="email" required></div>
+    <div class="field"><label>Password</label><input type="password" name="password" required></div>
+    <button class="btn primary" type="submit">Login</button>
+  </form>
+  <p class="small muted" style="margin-top:1rem">No account? <a href="{{ url_for('register') }}">Register as customer</a></p>
+</div>
+{% endblock %}

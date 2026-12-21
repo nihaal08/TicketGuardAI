@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Bot Reviews — TicketGuard{% endblock %}
+{% block content %}
+<div class="card"><div class="card-pad" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem">
+  <h2>Pending bot reviews</h2>
+  <div class="small muted">Budget today: {{ budget.used_n }} / {{ budget.limit_n }} used</div>
+</div>
+{% if rows %}
+<table><thead><tr><th>Ticket</th><th>Customer</th><th>Score</th><th>Features</th><th>Decision</th></tr></thead><tbody>
+{% for r in rows %}
+<tr>
+  <td><span class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=r.ticketno) }}">{{ r.ticketno }}</a></span><div class="small muted">{{ r.subject[:80] }}</div></td>
+  <td class="small">{{ r.customer_name }}</td>
+  <td><b>{{ '%.3f'|format(r.score) }}</b><div class="scorebar" style="width:90px"><div style="width:{{ (r.score*100)|round(1) }}%"></div></div></td>
+  <td class="small mono">{% for k,v in r.features.items() %}{{ k }}={{ '%.2f'|format(v) }}<br>{% endfor %}</td>
+  <td>
+    <form method="post" action="{{ url_for('bot_review_decision', rid=r.id) }}" class="actions" style="margin:0">
+      <button class="btn ok sm" name="decision" value="legit" type="submit">Legit</button>
+      <button class="btn bad sm" name="decision" value="bot" type="submit">Bot</button>
+      <button class="btn ghost sm" name="decision" value="unsure" type="submit">Unsure</button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}<div class="empty">No pending bot reviews.</div>{% endif %}
+</div>
+{% endblock %}

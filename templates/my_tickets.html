@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My Tickets — TicketGuard{% endblock %}
+{% block content %}
+<div class="card"><div class="card-pad"><h2>My tickets</h2></div>
+<table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th><th>Agent</th><th>Created</th></tr></thead><tbody>
+{% for t in tickets %}
+<tr>
+  <td class="mono"><a href="{{ url_for('ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td>
+  <td>{{ t.subject }}</td>
+  <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+  <td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td>
+  <td>{{ t.assigned_agent_id or '—' }}</td>
+  <td class="small muted">{{ t.created_at[:16] }}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">No tickets.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Supervisor Dashboard — TicketGuard{% endblock %}
+{% block content %}
+<div class="grid cols-4" style="margin-bottom:1rem">
+  <div class="card stat"><div class="label">Waiting routing</div><div class="value">{{ stats.waiting }}</div></div>
+  <div class="card stat"><div class="label">Supervisor queue</div><div class="value">{{ stats.unassigned }}</div></div>
+  <div class="card stat"><div class="label">Pending duplicates</div><div class="value">{{ stats.pending_duplicates }}</div></div>
+  <div class="card stat"><div class="label">Pending bot reviews</div><div class="value">{{ stats.pending_bot }}</div></div>
+</div>
+<div class="grid cols-2">
+  <div class="card card-pad">
+    <h2>Operations</h2>
+    <div class="actions">
+      <a class="btn primary" href="{{ url_for('supervisor_duplicates') }}">Review duplicates</a>
+      <a class="btn ghost" href="{{ url_for('supervisor_bot_reviews') }}">Bot reviews</a>
+      <a class="btn ghost" href="{{ url_for('supervisor_routing') }}">Routing batches</a>
+      <a class="btn ghost" href="{{ url_for('supervisor_tickets') }}">All tickets</a>
+    </div>
+    <h3 style="margin-top:1rem">Today’s bot-review budget</h3>
+    <div class="scorebar"><div style="width:{{ (budget.used_n / budget.limit_n * 100)|round(1) }}%"></div></div>
+    <p class="small muted">{{ budget.used_n }} / {{ budget.limit_n }} used</p>
+  </div>
+  <div class="card"><div class="card-pad"><h2>Recent routing batches</h2></div>
+    <table><thead><tr><th>Batch</th><th>Status</th><th>Assigned</th><th>Unassigned</th><th>Fallback</th></tr></thead><tbody>
+    {% for b in batches %}<tr><td class="mono">#{{ b.id }}</td><td>{{ b.status }}</td><td>{{ b.assigned_count }}</td><td>{{ b.unassigned_count }}</td><td>{{ 'yes' if b.fallback_used else 'no' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No batches yet.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}
