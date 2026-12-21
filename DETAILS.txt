@@ -7,12 +7,10 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: requirements.txt added; demo Flask+SQLite+vanilla-JS web app added
-             (app.py, db.py, services/*, templates/, static/) — customer submit ->
-             duplicate/category/priority/fraud/bot -> ILP routing batch ->
-             agent/supervisor queues all verified end-to-end; flask_guide.txt
-             remains the detailed reference; hybrid duplicate backend service
-             added earlier
+Last update: verify_app.py added — 40-check end-to-end test of the demo web app
+             (temp DB, all roles/pages/ML hooks; RESULT: 40 passed, 0 failed);
+             requirements.txt + demo Flask+SQLite+vanilla-JS web app already in
+             place; flask_guide.txt remains the detailed frontend reference
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -78,6 +76,8 @@ TicketGuard-AI/
 │   └── artifacts/                       (saved models + configs)
 ├── app.py                               (Flask demo app — routes, auth, AI wiring)
 ├── db.py                                (SQLite schema + seed; database/ is gitignored)
+├── verify_app.py                        (40-check web-app e2e test on a temp DB:
+│                                          all roles, pages, ticket flow, ML hooks)
 ├── services/                            (backend services)
 │   ├── duplicate_service.py             (DuplicateChecker: rule + ML hybrid)
 │   ├── category_service.py              (category_predictor.joblib wrapper)
@@ -219,6 +219,9 @@ priority_rules.py             (shared module — Flask services will import it)
     # first run creates database/ticketguard.db and seeds demo users:
     #   customer@ticketguard.local / tech.agent@ticketguard.local /
     #   supervisor@ticketguard.local  (password: password123)
+
+  Web app verification (temp DB — does not touch database/ticketguard.db):
+    python verify_app.py       # expect: RESULT: 40 passed, 0 failed
 
 Dependencies (installed in venv only — nothing in system Python):
   pulp==2.9.0 (PINNED — PuLP 4.x breaks API), datasketch, simpy==4.1.2,
