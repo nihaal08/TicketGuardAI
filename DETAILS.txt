@@ -7,9 +7,9 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: spam module removed (matches synopsis exactly); notebooks renamed without numbers; duplicate module fully evaluated
-             (P=0.8715 R=1.0 F1=0.9313)
-             fixed CSV path resolution, comment cleanup after renames
+Last update: hybrid duplicate backend service added (services/duplicate_service.py);
+             spam module removed earlier; notebooks renamed without numbers;
+             duplicate module fully evaluated (P=0.8715 R=1.0 F1=0.9313)
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -40,6 +40,10 @@ Supporting components:
   - Rule-based priority  : transparent keyword + SLA-breach-bump classifier
                            (priority_rules.py) — replaces random priority
                            sampling in the simulation.
+  - Backend service layer : services/duplicate_service.py implements the
+                           production-shaped hybrid duplicate check (same-account
+                           rule + MinHash/LSH ML recall + 14-day window) for the
+                           future Flask app.
 
 Design rule across ALL modules: AI proposes/scores/assigns; a human always
 decides. Nothing is auto-merged, auto-blocked or auto-closed.
@@ -63,10 +67,12 @@ TicketGuard-AI/
 │   ├── _paths.py                        (shared DATA_DIR/PROC_DIR/ART_DIR resolver —
 │   │                                     every notebook's Cell 1 imports this;
 │   │                                     works from any working directory)
-│   ├── verify_models.py                 (24-check artifact test: loads every saved
+│   ├── verify_models.py                 (19-check artifact test: loads every saved
 │   │                                     model, predicts on new inputs)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
+├── services/                            (Flask backend layer — started)
+│   └── duplicate_service.py             (DuplicateChecker: rule + ML hybrid)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
 
 --------------------------------------------------------------------------------
@@ -109,6 +115,10 @@ duplicate_detection.ipynb   (Module 1)
     no Cohen's kappa (guide wants two) — label_r2 column left empty.
   - Cell 9 now preserves an existing worksheet instead of overwriting labels.
   - Artefact: artifacts/duplicate_detection/duplicate_model.pkl (~35 MB)
+  - Backend shape: services/duplicate_service.py DuplicateChecker indexes live
+    ticket rows once, then per submission runs (1) same-custid open-ticket rule
+    (Jaccard>=0.80) and (2) MinHash/LSH + Jaccard/TF-IDF proposals across all
+    open tickets inside the 14-day window. Advisory only.
 
 bot_screening.ipynb         (Module 2)
   - Synthetic session generator: Human / Bot-standard / Bot-hard classes
@@ -218,7 +228,8 @@ Dependencies (installed in venv only — nothing in system Python):
   [ ] Phase 0+: assemble Flask app — DB migration (8 new tables:
       duplicate_candidates, bot_scores, bot_reviews, review_budget,
       agent_skills, agent_capacity, routing_batches, ticket_assignments),
-      services/ layer loading artifacts/*.joblib|pkl, frontend, TC-01..21.
+      remaining services/ modules (bot/category/routing) + app.py wiring,
+      frontend, TC-01..21. duplicate_service.py is already in place.
   [ ] Fraud keyword rule for the Fraud & Security queue — code exists
       verbatim in the guide (fraud_rule.py was removed with the spam module).
   [ ] Sanitised version of routing_calibration_tickets.csv (PII) — optional.
