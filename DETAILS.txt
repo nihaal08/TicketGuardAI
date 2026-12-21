@@ -7,7 +7,8 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: initial ML pipeline completion + rule-based priority + first push
+Last update: shared _paths.py helper — simplified Cell 1 in all notebooks,
+             fixed CSV path resolution, comment cleanup after renames
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -62,6 +63,9 @@ TicketGuard-AI/
 │   ├── 04_category_prediction.ipynb
 │   ├── 05_routing_simulation.ipynb
 │   ├── priority_rules.py                (rule-based priority classifier)
+│   ├── _paths.py                        (shared DATA_DIR/PROC_DIR/ART_DIR resolver —
+│   │                                     every notebook's Cell 1 imports this;
+│   │                                     works from any working directory)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
@@ -176,6 +180,8 @@ priority_rules.py             (shared module — Flask services will import it)
     .\venv\Scripts\Activate.ps1
     # notebooks: open in VS Code -> select kernel .\venv\Scripts\python.exe
     # or: jupyter notebook ml_pipelines/
+    # paths: every notebook resolves Dataset/ + artifacts via _paths.py —
+    #        no manual path editing needed regardless of working directory.
 
   Standalone priority demo:
     python ml_pipelines\priority_rules.py

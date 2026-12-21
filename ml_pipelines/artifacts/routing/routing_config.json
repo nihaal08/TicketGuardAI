@@ -7,9 +7,9 @@
   },
   "default_capacity": 10,
   "open_statuses": [
-    "In Progress",
     "Submitted",
-    "Under Review"
+    "Under Review",
+    "In Progress"
   ],
   "unassigned_penalty": 1000.0,
   "solver": "PuLP 2.9.0 + CBC",
