@@ -7,8 +7,7 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: spam module removed (matches synopsis exactly); notebooks
-             renumbered 01-04; duplicate module fully evaluated
+Last update: spam module removed (matches synopsis exactly); notebooks renamed without numbers; duplicate module fully evaluated
              (P=0.8715 R=1.0 F1=0.9313)
              fixed CSV path resolution, comment cleanup after renames
 
@@ -56,10 +55,10 @@ TicketGuard-AI/
 │                                          project: templates, schema, models;
 │                                          NOT the base of TicketGuard)
 ├── ml_pipelines/                        (all ML/experiment code — Jupyter)
-│   ├── 01_duplicate_detection.ipynb
-│   ├── 02_bot_screening.ipynb
-│   ├── 03_category_prediction.ipynb
-│   └── 04_routing_simulation.ipynb
+│   ├── duplicate_detection.ipynb
+│   ├── bot_screening.ipynb
+│   ├── category_prediction.ipynb
+│   └── routing_simulation.ipynb
 │   ├── priority_rules.py                (rule-based priority classifier)
 │   ├── _paths.py                        (shared DATA_DIR/PROC_DIR/ART_DIR resolver —
 │   │                                     every notebook's Cell 1 imports this;
@@ -74,16 +73,16 @@ TicketGuard-AI/
 3. DATASETS (Dataset/)
 --------------------------------------------------------------------------------
   it_support_tickets.csv         47,837 rows | 8 topic labels
-      (Document, Topic_group)     -> 01_duplicate_detection.ipynb (pool)
-                                 -> 03_category_prediction.ipynb (training)
-                                 -> 04_routing_simulation.ipynb (arrival texts)
+      (Document, Topic_group)     -> duplicate_detection.ipynb (pool)
+                                 -> category_prediction.ipynb (training)
+                                 -> routing_simulation.ipynb (arrival texts)
 
   routing_calibration_tickets.csv 20,000 rows | dated support tickets
       (Ticket_ID, Customer_Name, Customer_Email, Ticket_Subject,
        Ticket_Description, Issue_Category, Priority_Level, Ticket_Channel,
        Submission_Date, Resolution_Time_Hours, Assigned_Agent,
        Satisfaction_Score)
-      -> 04_routing_simulation.ipynb — AGGREGATE STATS ONLY
+      -> routing_simulation.ipynb — AGGREGATE STATS ONLY
          (arrival rate 27.4/day, priority mix, per-category median hours)
       WARNING: contains names/emails — included in the public repo by user
       decision; consider a sanitised version later.
@@ -91,10 +90,10 @@ TicketGuard-AI/
 --------------------------------------------------------------------------------
 4. ML PIPELINES — RESULTS (all verified end-to-end in venv)
 --------------------------------------------------------------------------------
-Run order: 01 -> 02 -> 03 -> 04 (top-to-bottom each notebook).
+Run order: duplicate -> bot -> category -> routing (any order; routing last is typical) (top-to-bottom each notebook).
 Test runner used during dev: executes every cell and reports ALL CELLS OK.
 
-01_duplicate_detection.ipynb   (Module 1)
+duplicate_detection.ipynb   (Module 1)
   - Pool: it_support_tickets.csv, 47,837 rows -> 0 exact dupes; demo caps at
     MAX_POOL=8000 (set None for full run; LSH build takes minutes).
   - Index: 128-perm MinHash, LSH threshold 0.4; verify Jaccard>=0.30 AND
@@ -111,7 +110,7 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
   - Cell 9 now preserves an existing worksheet instead of overwriting labels.
   - Artefact: artifacts/duplicate_detection/duplicate_model.pkl (~35 MB)
 
-02_bot_screening.ipynb         (Module 2)
+bot_screening.ipynb         (Module 2)
   - Synthetic session generator: Human / Bot-standard / Bot-hard classes
     (guide §5.3) — 4,000 sessions.
   - 6 features: rate_1h, rate_24h, min_gap_seconds, night_share,
@@ -124,7 +123,7 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
   - score_submission() predicts on new sessions; bundle stores 'threshold'.
   - Artefact: artifacts/bot_screening/bot_screener.joblib
 
-03_category_prediction.ipynb   (routing support)
+category_prediction.ipynb   (routing support)
   - it_support_tickets.csv: 47,833 docs, 8 imbalanced topics.
   - LinearSVC best: accuracy 0.858 | macro F1 0.857
     (LogReg 0.854, MultinomialNB 0.771)
@@ -136,7 +135,7 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
     supervisor; dataset topics != CompassIQ's 5 categories.
   - Artefact: artifacts/category_prediction/category_predictor.joblib
 
-04_routing_simulation.ipynb    (Module 3)
+routing_simulation.ipynb    (Module 3)
   - Calibration (aggregate only): arrival 27.4/day; priority mix
     Low .386 / Med .379 / High .171 / Crit .065; category median hours
     Technical 24, Account 31, Billing 32, General 32, Fraud 11.
