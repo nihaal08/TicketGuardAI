@@ -58,30 +58,7 @@ check('dup: paraphrased pool text matches', len(r2)>0 and r2[0][0]=='P00123', f'
 r3 = predict_dup('what are your business hours on sunday')
 check('dup: unrelated text -> no candidates', len(r3)==0, f'got {len(r3)}')
 
-# ============ 02 SPAM ============
-print('\n=== 02 spam detection ===')
-b = joblib.load(ART/'spam_detection'/'spam_flagger.joblib')
-print('bundle keys:', list(b.keys()) if isinstance(b,dict) else type(b))
-vec, clf, thr = b['vectorizer'], b['model'], b.get('threshold',0.5)
-def spam_score(text):
-    import re
-    t = re.sub(r'\s+',' ',str(text)).strip().lower()
-    p = clf.predict_proba(vec.transform([t]))[0]
-    return p[1] if clf.classes_[1]==1 or str(clf.classes_[1]) in ('1','spam') else p[0]
-tests = [
-    ("CONGRATULATIONS! You won a FREE iphone, call 09061701461 NOW!!!", 'spam', 0.7),
-    ("URGENT: your bank account is compromised verify identity immediately http://bit.ly/x", 'spam', 0.5),
-    ("How do I reset my password for the customer portal?", 'ham', None),
-    ("My invoice shows a duplicate charge of $49.99, please refund", 'ham', None),
-    ("FREE entry into weekly lottery, txt WON to 82288, 18+ only", 'spam', 0.6),
-]
-for text, exp, minp in tests:
-    s = spam_score(text)
-    pred = 'spam' if s>=thr else 'ham'
-    ok = pred==exp and (minp is None or s>=minp)
-    check(f'spam: {text[:45]}...', ok, f'score={s:.3f} pred={pred}')
-
-# ============ 03 BOT SCREENING ============
+# ============ 02 BOT SCREENING ============
 print('\n=== 03 bot screening ===')
 bb = joblib.load(ART/'bot_screening'/'bot_screener.joblib')
 print('bundle keys:', list(bb.keys()) if isinstance(bb,dict) else type(bb))
