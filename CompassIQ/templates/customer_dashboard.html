@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CompassIQ{% endblock %}
+
+{% block content %}
+<div class="page-content">
+<div class="page-container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-inner">
+            <div>
+                <h1 class="page-title">Welcome, {{ g.user.custname }}</h1>
+                <p class="page-subtitle">Here's an overview of your support activity.</p>
+            </div>
+            <a href="{{ url_for('create_ticket_page') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Create New Ticket
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    {% set total = tickets | length %}
+    {% set open_t = tickets | selectattr('status', 'equalto', 'Submitted') | list | length %}
+    {% set inprog = tickets | selectattr('status', 'equalto', 'In Progress') | list | length %}
+    {% set resolved = tickets | selectattr('status', 'in', ['Resolved', 'Closed']) | list | length %}
+
+    <div class="stats-grid">
+        <div class="stat-card accent-top">
+            <div class="stat-label">Total Tickets</div>
+            <div class="stat-value">{{ total }}</div>
+            <p class="stat-desc">All time</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Open</div>
+            <div class="stat-value" style="color:var(--info);">{{ open_t }}</div>
+            <p class="stat-desc">Awaiting response</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">In Progress</div>
+            <div class="stat-value" style="color:var(--warning);">{{ inprog }}</div>
+            <p class="stat-desc">Being worked on</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" style="color:var(--success);">{{ resolved }}</div>
+            <p class="stat-desc">Closed tickets</p>
+        </div>
+    </div>
+
+    <!-- Two Column: Recent Tickets + Activity -->
+    <div class="dashboard-grid">
+        <!-- Recent Tickets Table -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent Tickets</h2>
+                <a href="{{ url_for('my_tickets') }}" class="btn btn-ghost btn-sm">
+                    View All <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            {% if tickets %}
+            <div class="table-wrapper" style="border:none;border-radius:0;">
+                <table style="min-width:680px;">
+                    <thead>
+                        <tr>
+                            <th class="col-id" style="width:150px;min-width:140px;white-space:nowrap;">ID</th>
+                            <th>Subject</th>
+                            <th style="white-space:nowrap;width:95px;">Priority</th>
+                            <th style="white-space:nowrap;width:105px;">Status</th>
+                            <th class="col-created" style="white-space:nowrap;width:110px;">Updated</th>
+                            <th class="col-actions" style="width:80px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in tickets[:8] %}
+                        <tr>
+                            <td class="cell-id" style="white-space:nowrap;"><span class="ticket-id">{{ ticket.ticketno }}</span></td>
+                            <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ ticket.subject }}</td>
+                            <td style="white-space:nowrap;">
+                                <span class="badge badge-{{ ticket.predicted_priority | lower if ticket.predicted_priority else 'medium' }}">
+                                    {{ ticket.predicted_priority or 'Medium' }}
+                                </span>
+                            </td>
+                            <td style="white-space:nowrap;">
+                                {% set s = ticket.status | lower | replace(' ', '-') %}
+                                <span class="badge badge-{{ s }}">{{ ticket.status }}</span>
+                            </td>
+                            <td class="cell-created" style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">
+                                {{ ticket.submitdate[:10] if ticket.submitdate else '—' }}
+                            </td>
+                            <td class="cell-actions" style="white-space:nowrap;text-align:right;">
+                                <a href="{{ url_for('customer_ticket_view', ticket_id=ticket.ticketno) }}" class="btn btn-view btn-sm">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-ticket-perforated empty-state-icon"></i>
+                <div class="empty-state-title">No tickets yet</div>
+                <p class="empty-state-desc">Create your first support ticket and our AI will analyze and route it automatically.</p>
+                <a href="{{ url_for('create_ticket_page') }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-plus-circle"></i> Create Ticket
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Recent Activity</h2>
+            </div>
+            <div class="card-body">
+                {% if tickets %}
+                <div class="timeline">
+                    {% for ticket in tickets[:6] %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot {% if ticket.status in ['Resolved', 'Closed'] %}success{% elif ticket.status == 'In Progress' %}active{% endif %}"></div>
+                        <div class="timeline-content">
+                            <p class="timeline-text">
+                                {% if ticket.status in ['Resolved', 'Closed'] %}
+                                    Ticket <strong>{{ ticket.ticketno }}</strong> resolved
+                                {% elif ticket.status == 'In Progress' %}
+                                    Agent is working on <strong>{{ ticket.ticketno }}</strong>
+                                {% else %}
+                                    Ticket <strong>{{ ticket.ticketno }}</strong> submitted
+                                {% endif %}
+                            </p>
+                            <p class="timeline-time">{{ ticket.submitdate[:16] if ticket.submitdate else '' }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding:2rem 1rem;">
+                    <i class="bi bi-clock-history empty-state-icon"></i>
+                    <div class="empty-state-title">No activity yet</div>
+                    <p class="empty-state-desc">Your ticket activity will appear here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}

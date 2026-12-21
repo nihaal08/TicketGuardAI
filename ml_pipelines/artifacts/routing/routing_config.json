@@ -1,0 +1,71 @@
+{
+  "priority_weights": {
+    "Critical": 4,
+    "High": 3,
+    "Medium": 2,
+    "Low": 1
+  },
+  "default_capacity": 10,
+  "open_statuses": [
+    "In Progress",
+    "Submitted",
+    "Under Review"
+  ],
+  "unassigned_penalty": 1000.0,
+  "solver": "PuLP 2.9.0 + CBC",
+  "time_limit_s": 10,
+  "batch_minutes": 5,
+  "agents": [
+    {
+      "agent_id": 1,
+      "name": "A-01",
+      "dept": "Technical",
+      "max_open": 10
+    },
+    {
+      "agent_id": 2,
+      "name": "A-02",
+      "dept": "Billing",
+      "max_open": 10
+    },
+    {
+      "agent_id": 3,
+      "name": "A-03",
+      "dept": "Account",
+      "max_open": 10
+    },
+    {
+      "agent_id": 4,
+      "name": "A-04",
+      "dept": "General Inquiry",
+      "max_open": 10
+    },
+    {
+      "agent_id": 5,
+      "name": "A-05",
+      "dept": "Fraud",
+      "max_open": 10
+    }
+  ],
+  "category_hours": {
+    "Account": 31.0,
+    "Billing": 32.0,
+    "Fraud": 11.0,
+    "General Inquiry": 32.0,
+    "Technical": 24.0
+  },
+  "arrival_per_day": 27.4,
+  "priority_mix": {
+    "Low": 0.3858,
+    "Medium": 0.3785,
+    "High": 0.1708,
+    "Critical": 0.0649
+  },
+  "assumptions": [
+    "home-department skills (D3)",
+    "capacity=10 (D3)",
+    "priority weights 4/3/2/1 (D2)",
+    "category hours = median Resolution_Time_Hours",
+    "unassigned penalty=1000*w (guide literal 10*w is infeasible-scale)"
+  ]
+}

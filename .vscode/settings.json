@@ -1,0 +1,8 @@
+{
+    "chat.tools.terminal.autoApprove": {
+        "/^python -m py_compile c:\\\\Users\\\\nihal\\\\OneDrive\\\\Desktop\\\\TicketGuard-AI\\\\CompassIQ\\\\app\\.py$/": {
+            "approve": true,
+            "matchCommandLine": true
+        }
+    }
+}

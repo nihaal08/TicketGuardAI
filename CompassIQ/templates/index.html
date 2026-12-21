@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CompassIQ — AI-Powered Ticket Intelligence & Management System</title>
+    <meta name="description" content="CompassIQ uses NLP, TF-IDF, and machine learning to classify, route, and resolve support tickets intelligently.">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="landing-body">
+
+<!-- ============================================================
+     LANDING NAVBAR
+     ============================================================ -->
+<nav class="landing-nav">
+    <div class="landing-nav-inner">
+        <a href="{{ url_for('index') }}" class="navbar-brand">
+            <div class="navbar-brand-icon">C</div>
+            <span class="navbar-brand-name">CompassIQ</span>
+        </a>
+        <ul class="landing-nav-links" id="landingNav">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#roles">Roles</a></li>
+            <li><a href="#workflow">Workflow</a></li>
+        </ul>
+        <div class="landing-nav-cta">
+            {% if g.user %}
+                {% set role = g.user.role | lower %}
+                {% if role == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-accent btn-sm">Go to Dashboard</a>
+                {% elif role == 'agent' %}
+                    <a href="{{ url_for('agent_dashboard') }}" class="btn btn-accent btn-sm">Go to Dashboard</a>
+                {% else %}
+                    <a href="{{ url_for('customer_dashboard') }}" class="btn btn-accent btn-sm">Go to Dashboard</a>
+                {% endif %}
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm btn-landing-ghost">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-accent btn-sm btn-landing-cta">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- ============================================================
+     HERO SECTION
+     ============================================================ -->
+<section class="hero">
+    <div class="hero-content">
+        <div class="hero-eyebrow">AI-Powered Ticket Intelligence</div>
+        <h1 class="hero-title">
+            Smarter Support.<br><span>Faster Resolutions.</span>
+        </h1>
+        <p class="hero-desc">
+            CompassIQ understands incoming support tickets using NLP, predicts category and priority using trained ML models, routes to the right department, and helps agents resolve issues faster using historical similar cases.
+        </p>
+        <div class="hero-cta">
+            {% if g.user %}
+                <a href="{% if g.user.role|lower == 'admin' %}{{ url_for('admin_dashboard') }}{% elif g.user.role|lower == 'agent' %}{{ url_for('agent_dashboard') }}{% else %}{{ url_for('customer_dashboard') }}{% endif %}" class="btn btn-accent btn-xl">
+                    <i class="bi bi-arrow-right-circle"></i> Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-accent btn-xl">
+                    <i class="bi bi-person-plus"></i> Get Started
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary-landing btn-xl">
+                    <i class="bi bi-box-arrow-in-right"></i> Login
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     HOW COMPASSIQ THINKS (ML Pipeline)
+     ============================================================ -->
+<section class="landing-section landing-section-alt" id="how-it-works">
+    <div class="landing-section-inner">
+        <div class="landing-section-header">
+            <div class="section-eyebrow">Intelligence Pipeline</div>
+            <h2 class="section-heading">How CompassIQ Thinks</h2>
+            <p class="section-subheading">Every ticket passes through a structured ML/NLP pipeline — from raw text to suggested resolution.</p>
+        </div>
+        <div class="grid-2col-responsive" style="gap:2.5rem;align-items:start;">
+            <div class="pipeline-landing">
+                <div class="pipeline-landing-step">
+                    <div class="pipeline-landing-num">01</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Understand</h4>
+                        <p>NLP preprocessing: lowercasing, tokenization, stopword removal, lemmatization. The raw ticket text is cleaned and normalized.</p>
+                    </div>
+                </div>
+                <div class="pipeline-landing-step">
+                    <div class="pipeline-landing-num">02</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Vectorize</h4>
+                        <p>TF-IDF transforms the cleaned text into a sparse numerical feature vector used by the trained classification models.</p>
+                    </div>
+                </div>
+                <div class="pipeline-landing-step">
+                    <div class="pipeline-landing-num">03</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Classify</h4>
+                        <p>Two Logistic Regression models independently predict the ticket <strong>Category</strong> and <strong>Priority</strong> with confidence scores.</p>
+                    </div>
+                </div>
+                <div class="pipeline-landing-step">
+                    <div class="pipeline-landing-num">04</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Route</h4>
+                        <p>The predicted category determines the appropriate department. The ticket is automatically routed without manual triage.</p>
+                    </div>
+                </div>
+                <div class="pipeline-landing-step">
+                    <div class="pipeline-landing-num">05</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Retrieve</h4>
+                        <p>Sparse cosine similarity against the historical corpus retrieves the single best matching resolved case and solution.</p>
+                    </div>
+                </div>
+                <div class="pipeline-landing-step step-highlight">
+                    <div class="pipeline-landing-num">06</div>
+                    <div class="pipeline-landing-info">
+                        <h4>Assist</h4>
+                        <p>A suggested resolution is presented to the agent, derived from actual historical resolved cases. The agent reviews and acts.</p>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="landing-preview-card">
+                    <div class="landing-preview-header">
+                        <i class="bi bi-cpu"></i> ML Pipeline — Live Example
+                    </div>
+                    <div class="landing-preview-body">
+                        <div class="landing-preview-ticket">
+                            <div class="landing-preview-label">Incoming Ticket</div>
+                            <div class="landing-preview-subject">"Unable to login to my account after password reset"</div>
+                        </div>
+                        <div class="landing-preview-pipeline">
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">NLP Preprocessing</span>
+                                <span class="landing-preview-mono">Cleaned text ready</span>
+                            </div>
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">TF-IDF</span>
+                                <span class="landing-preview-mono">Sparse vector generated</span>
+                            </div>
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">Predicted Category</span>
+                                <span class="landing-preview-val">Account <span class="landing-preview-badge">↑ High Conf.</span></span>
+                            </div>
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">Predicted Priority</span>
+                                <span class="badge badge-high">High</span>
+                            </div>
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">Routed To</span>
+                                <span class="landing-preview-val">Account Department</span>
+                            </div>
+                            <div class="landing-preview-row">
+                                <span class="landing-preview-key">Similar Case</span>
+                                <span class="landing-preview-accent">Top match retrieved via cosine similarity</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     CORE CAPABILITIES
+     ============================================================ -->
+<section class="landing-section" id="features">
+    <div class="landing-section-inner">
+        <div class="landing-section-header">
+            <div class="section-eyebrow">Core Capabilities</div>
+            <h2 class="section-heading">ML-First Ticket Management</h2>
+            <p class="section-subheading">CompassIQ doesn't just store tickets — it analyzes, classifies, routes, and assists resolution.</p>
+        </div>
+        <div class="capabilities-grid">
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-diagram-2"></i></div>
+                <h3 class="capability-title">AI Ticket Classification</h3>
+                <p class="capability-desc">Logistic Regression models trained on TF-IDF features automatically classify every ticket into the correct category.</p>
+            </div>
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-sort-down"></i></div>
+                <h3 class="capability-title">Priority Prediction</h3>
+                <p class="capability-desc">A separate ML model predicts ticket priority (Low / Medium / High / Critical) with confidence scoring.</p>
+            </div>
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-signpost-split"></i></div>
+                <h3 class="capability-title">Intelligent Department Routing</h3>
+                <p class="capability-desc">Predicted category maps tickets to the right department queue — Technical, Billing, Account, General, or Fraud & Security.</p>
+            </div>
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-search"></i></div>
+                <h3 class="capability-title">Historical Ticket Retrieval</h3>
+                <p class="capability-desc">Sparse cosine similarity retrieves the single best matching resolved case from the historical corpus.</p>
+            </div>
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-lightbulb"></i></div>
+                <h3 class="capability-title">Suggested Resolution</h3>
+                <p class="capability-desc">Resolution text from the top matching historical ticket is surfaced for the agent — insertable into the reply composer with one click.</p>
+            </div>
+            <div class="capability-card">
+                <div class="capability-icon"><i class="bi bi-arrow-repeat"></i></div>
+                <h3 class="capability-title">Ticket Lifecycle Tracking</h3>
+                <p class="capability-desc">Full lifecycle from submission through AI analysis, department assignment, agent response, resolution, and CSAT feedback.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     WORKFLOW
+     ============================================================ -->
+<section class="landing-section landing-section-alt" id="workflow">
+    <div class="landing-section-inner">
+        <div class="landing-section-header">
+            <div class="section-eyebrow">End-to-End Workflow</div>
+            <h2 class="section-heading">From Ticket to Resolution</h2>
+            <p class="section-subheading">The ML intelligence layer connects every step of the support workflow.</p>
+        </div>
+        <div class="workflow-steps">
+            <div class="workflow-step">
+                <div class="workflow-num"><i class="bi bi-person"></i></div>
+                <div class="workflow-label">Customer</div>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num"><i class="bi bi-ticket-perforated"></i></div>
+                <div class="workflow-label">Ticket Created</div>
+            </div>
+            <div class="workflow-step step-highlight">
+                <div class="workflow-num"><i class="bi bi-cpu"></i></div>
+                <div class="workflow-label">CompassIQ ML</div>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num"><i class="bi bi-diagram-3"></i></div>
+                <div class="workflow-label">Department</div>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num"><i class="bi bi-headset"></i></div>
+                <div class="workflow-label">Agent Action</div>
+            </div>
+            <div class="workflow-step step-success">
+                <div class="workflow-num"><i class="bi bi-check-circle"></i></div>
+                <div class="workflow-label">Resolution</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     ROLE OVERVIEW
+     ============================================================ -->
+<section class="landing-section" id="roles">
+    <div class="landing-section-inner">
+        <div class="landing-section-header">
+            <div class="section-eyebrow">User Roles</div>
+            <h2 class="section-heading">Three Practical Roles</h2>
+            <p class="section-subheading">Each role has a purpose-built workspace with the right level of ML visibility.</p>
+        </div>
+        <div class="roles-grid">
+            <div class="role-card">
+                <div class="role-card-header">
+                    <div class="role-card-title"><i class="bi bi-person-circle"></i> Customer</div>
+                    <p class="role-card-sub">Submit, track, and communicate</p>
+                </div>
+                <div class="role-card-body">
+                    <ul class="role-feature-list">
+                        <li>Create support tickets</li>
+                        <li>Track ticket status and lifecycle</li>
+                        <li>View category, priority & department</li>
+                        <li>Communicate with support agents</li>
+                        <li>Submit CSAT satisfaction feedback</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="role-card">
+                <div class="role-card-header">
+                    <div class="role-card-title"><i class="bi bi-headset"></i> Agent / Department</div>
+                    <p class="role-card-sub">Resolve with ML assistance</p>
+                </div>
+                <div class="role-card-body">
+                    <ul class="role-feature-list">
+                        <li>Manage assigned department tickets</li>
+                        <li>View ML predictions with confidence</li>
+                        <li>Access Top-1 similar historical case & solution</li>
+                        <li>Use suggested resolution (editable)</li>
+                        <li>Resolve and update ticket status</li>
+                        <li>Full AI Intelligence pipeline view</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="role-card">
+                <div class="role-card-header">
+                    <div class="role-card-title"><i class="bi bi-shield-check"></i> Admin</div>
+                    <p class="role-card-sub">Monitor, manage & analyze</p>
+                </div>
+                <div class="role-card-body">
+                    <ul class="role-feature-list">
+                        <li>System-wide ticket management</li>
+                        <li>User and department management</li>
+                        <li>Analytics and performance metrics</li>
+                        <li>Detailed ML pipeline visibility</li>
+                        <li>Model information and metrics</li>
+                        <li>Department workload monitoring</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     CTA SECTION
+     ============================================================ -->
+<section class="cta-section">
+    <div class="landing-section-inner">
+        <h2 class="cta-title">Ready to Explore CompassIQ?</h2>
+        <p class="cta-desc">Experience an actual ML/NLP pipeline integrated into a complete ticket management workflow.</p>
+        <div class="cta-buttons">
+            {% if g.user %}
+                <a href="{% if g.user.role|lower == 'admin' %}{{ url_for('admin_dashboard') }}{% elif g.user.role|lower == 'agent' %}{{ url_for('agent_dashboard') }}{% else %}{{ url_for('customer_dashboard') }}{% endif %}" class="btn btn-accent btn-xl">
+                    <i class="bi bi-arrow-right-circle"></i> Go to Dashboard
+                </a>
+            {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-accent btn-xl">
+                    <i class="bi bi-person-plus"></i> Create Account
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary-landing btn-xl">
+                    <i class="bi bi-box-arrow-in-right"></i> Login
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer class="landing-footer">
+    <div class="landing-footer-inner">
+        <div>
+            <div class="footer-brand">CompassIQ</div>
+            <p class="footer-tagline">AI-Powered Ticket Intelligence & Management System</p>
+        </div>
+        <ul class="footer-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="{{ url_for('login') }}">Login</a></li>
+            <li><a href="{{ url_for('register') }}">Register</a></li>
+        </ul>
+        <p class="footer-copyright">&copy; {{ 2025 }} CompassIQ. All rights reserved.</p>
+    </div>
+</footer>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-modal-backdrop show">
+                <div class="alert-modal-box">
+                    <button type="button" class="modal-close-btn" onclick="this.closest('.alert-modal-backdrop').remove()" aria-label="Close dialog"><i class="bi bi-x-lg"></i></button>
+                    <h3 class="alert-modal-title">
+                        {% if category == 'success' %}<i class="bi bi-check2-circle" style="color:var(--success);"></i> Success
+                        {% elif category == 'danger' %}<i class="bi bi-shield-x" style="color:var(--danger);"></i> Error
+                        {% else %}<i class="bi bi-info-circle" style="color:var(--info);"></i> Notice{% endif %}
+                    </h3>
+                    <p class="alert-modal-message">{{ message }}</p>
+                    <div class="alert-modal-buttons">
+                        <button class="btn btn-primary btn-sm" onclick="this.closest('.alert-modal-backdrop').remove()">OK</button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<script>
+    window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
+</script>
+</body>
+</html>

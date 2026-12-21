@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+{% block title %}Administrator Dashboard — CompassIQ{% endblock %}
+
+{% block content %}
+<div class="page-content">
+<div class="page-container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-inner">
+            <div>
+                <h1 class="page-title">Administrator Dashboard</h1>
+                <p class="page-subtitle">Complete overview of system metrics, department queues, and ML operations.</p>
+            </div>
+            <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
+                <a href="{{ url_for('admin_tickets') }}" class="btn btn-outline btn-sm">
+                    <i class="bi bi-ticket-perforated"></i> View All Tickets
+                </a>
+                <a href="{{ url_for('admin_intelligence') }}" class="btn btn-accent btn-sm">
+                    <i class="bi bi-cpu"></i> AI Intelligence
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPI Stats Grid -->
+    {% set open_tickets = metrics.total_tickets - metrics.resolved_tickets %}
+    <div class="stats-grid">
+        <div class="stat-card accent-top">
+            <div class="stat-label">Total Tickets</div>
+            <div class="stat-value">{{ metrics.total_tickets }}</div>
+            <p class="stat-desc">Across all 5 departments</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Active / Open</div>
+            <div class="stat-value" style="color:var(--warning);">{{ open_tickets }}</div>
+            <p class="stat-desc">Requiring resolution</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Resolved Tickets</div>
+            <div class="stat-value" style="color:var(--success);">{{ metrics.resolved_tickets }}</div>
+            <p class="stat-desc">{% if metrics.total_tickets > 0 %}{{ ((metrics.resolved_tickets / metrics.total_tickets) * 100) | round(1) }}% resolution rate{% else %}0% resolution rate{% endif %}</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">System Accounts</div>
+            <div class="stat-value" style="color:var(--accent);">{{ customers|length + agents|length }}</div>
+            <p class="stat-desc">{{ customers|length }} customers · {{ agents|length }} staff</p>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="dashboard-grid">
+        <!-- Main Column: Charts + Recent Tickets -->
+        <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
+            
+            <!-- Category Distribution Chart -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Category Distribution</h2>
+                        <p class="card-subtitle">AI-classified tickets routed per department</p>
+                    </div>
+                    <a href="{{ url_for('admin_analytics') }}" class="btn btn-ghost btn-sm">
+                        Full Analytics <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div style="position:relative;height:260px;width:100%;">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent System Tickets -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Recent Tickets</h2>
+                        <p class="card-subtitle">Latest tickets processed across the platform</p>
+                    </div>
+                    <a href="{{ url_for('admin_tickets') }}" class="btn btn-ghost btn-sm">
+                        View All ({{ tickets|length }}) <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+                {% if tickets %}
+                <div class="table-wrapper" style="border:none;border-radius:0;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Ticket ID</th>
+                                <th>Subject</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th style="text-align:right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets[:8] %}
+                            <tr>
+                                <td><span class="ticket-id">{{ ticket.ticketno }}</span></td>
+                                <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">{{ ticket.subject }}</td>
+                                <td style="font-size:0.8125rem;color:var(--text-secondary);">{{ ticket.category or 'General' }}</td>
+                                <td>
+                                    <span class="badge badge-{{ (ticket.predicted_priority or 'Medium') | lower }}">
+                                        {{ ticket.predicted_priority or 'Medium' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% set st = ticket.status or ticket.admin_status or 'Submitted' %}
+                                    {% if st in ['Resolved', 'Closed', 'Solved'] %}
+                                        <span class="badge badge-resolved">{{ ticket.status or 'Resolved' }}</span>
+                                    {% elif st == 'In Progress' %}
+                                        <span class="badge badge-in-progress">In Progress</span>
+                                    {% else %}
+                                        <span class="badge badge-submitted">{{ ticket.status or 'Submitted' }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">
+                                    {{ ticket.submitdate[:10] if ticket.submitdate else '—' }}
+                                </td>
+                                <td style="text-align:right;white-space:nowrap;">
+                                    <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.ticketno) }}" class="btn btn-view btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-ticket-perforated empty-state-icon"></i>
+                    <div class="empty-state-title">No tickets registered</div>
+                    <p class="empty-state-desc">Tickets created by customers will appear here automatically.</p>
+                </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- Sidebar Column: AI Pipeline Status + Quick Links + Department Queues -->
+        <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
+
+            <!-- AI Engine Status Card -->
+            <div class="card" style="border-left:3px solid var(--accent);">
+                <div class="card-header">
+                    <h2 class="card-title" style="font-size:0.9375rem;display:flex;align-items:center;gap:0.5rem;">
+                        <i class="bi bi-cpu" style="color:var(--accent-dark);"></i>
+                        ML Engine Operations
+                    </h2>
+                </div>
+                <div class="card-body" style="font-size:0.8125rem;">
+                    <div style="display:flex;flex-direction:column;gap:var(--space-sm);">
+                        <div style="display:flex;justify-content:space-between;padding-bottom:0.5rem;border-bottom:1px solid var(--border-subtle);">
+                            <span style="color:var(--text-muted);">TF-IDF Vectorizer</span>
+                            <span class="badge badge-resolved" style="font-size:0.6875rem;">Active (5K dim)</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding-bottom:0.5rem;border-bottom:1px solid var(--border-subtle);">
+                            <span style="color:var(--text-muted);">Category Classifier</span>
+                            <span class="badge badge-resolved" style="font-size:0.6875rem;">Logistic Regression</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding-bottom:0.5rem;border-bottom:1px solid var(--border-subtle);">
+                            <span style="color:var(--text-muted);">Priority Predictor</span>
+                            <span class="badge badge-resolved" style="font-size:0.6875rem;">Multi-class Softmax</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding-bottom:0.5rem;border-bottom:1px solid var(--border-subtle);">
+                            <span style="color:var(--text-muted);">Similarity Search</span>
+                            <span class="badge badge-resolved" style="font-size:0.6875rem;">Cosine Matrix</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;">
+                            <span style="color:var(--text-muted);">Database Schema</span>
+                            <span style="font-weight:600;color:var(--text-primary);">Relational SQLite3</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:var(--space-md);">
+                        <a href="{{ url_for('admin_intelligence') }}" class="btn btn-primary btn-sm btn-block" style="width:100%;justify-content:center;">
+                            <i class="bi bi-eye"></i> Inspect AI Pipeline
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Navigation Shortcuts -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" style="font-size:0.9375rem;">Quick Navigation</h2>
+                </div>
+                <div class="card-body" style="padding:var(--space-sm);">
+                    <div style="display:flex;flex-direction:column;gap:4px;">
+                        <a href="{{ url_for('admin_tickets') }}" style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-radius:var(--radius-md);color:var(--text-primary);text-decoration:none;font-size:0.875rem;transition:var(--transition);" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                            <span style="display:flex;align-items:center;gap:0.6rem;">
+                                <i class="bi bi-ticket-perforated" style="color:var(--primary);"></i> Tickets Registry
+                            </span>
+                            <i class="bi bi-chevron-right" style="font-size:0.75rem;color:var(--text-muted);"></i>
+                        </a>
+                        <a href="{{ url_for('admin_users') }}" style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-radius:var(--radius-md);color:var(--text-primary);text-decoration:none;font-size:0.875rem;transition:var(--transition);" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                            <span style="display:flex;align-items:center;gap:0.6rem;">
+                                <i class="bi bi-people" style="color:var(--primary);"></i> User & Staff Management
+                            </span>
+                            <i class="bi bi-chevron-right" style="font-size:0.75rem;color:var(--text-muted);"></i>
+                        </a>
+                        <a href="{{ url_for('admin_departments') }}" style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-radius:var(--radius-md);color:var(--text-primary);text-decoration:none;font-size:0.875rem;transition:var(--transition);" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                            <span style="display:flex;align-items:center;gap:0.6rem;">
+                                <i class="bi bi-diagram-3" style="color:var(--primary);"></i> Departments & SLA
+                            </span>
+                            <i class="bi bi-chevron-right" style="font-size:0.75rem;color:var(--text-muted);"></i>
+                        </a>
+                        <a href="{{ url_for('admin_analytics') }}" style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-radius:var(--radius-md);color:var(--text-primary);text-decoration:none;font-size:0.875rem;transition:var(--transition);" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+                            <span style="display:flex;align-items:center;gap:0.6rem;">
+                                <i class="bi bi-bar-chart" style="color:var(--primary);"></i> System Analytics
+                            </span>
+                            <i class="bi bi-chevron-right" style="font-size:0.75rem;color:var(--text-muted);"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff Roster Preview -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title" style="font-size:0.9375rem;">Support Staff Overview</h2>
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-ghost btn-sm">Manage</a>
+                </div>
+                <div class="card-body" style="padding:var(--space-sm);">
+                    {% for agent in agents[:4] %}
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.6rem 0.8rem;border-bottom:1px solid var(--border-subtle);">
+                        <div style="display:flex;align-items:center;gap:0.6rem;">
+                            <div style="width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;">
+                                {{ agent.agent_name[0].upper() }}
+                            </div>
+                            <div>
+                                <div style="font-size:0.8125rem;font-weight:600;color:var(--text-primary);">{{ agent.agent_name }}</div>
+                                <div style="font-size:0.75rem;color:var(--text-muted);">{{ agent.role | title }}</div>
+                            </div>
+                        </div>
+                        <span class="badge badge-resolved" style="font-size:0.6875rem;">{{ agent.account_status }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script type="application/json" id="deptChartData">
+{{ {'labels': dept_labels, 'data': dept_data} | tojson }}
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('categoryChart');
+    if (!ctx) return;
+
+    const dataEl = document.getElementById('deptChartData');
+    const chartData = dataEl ? JSON.parse(dataEl.textContent) : { labels: [], data: [] };
+    const labels = chartData.labels || [];
+    const dataValues = chartData.data || [];
+
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Tickets',
+                data: dataValues,
+                backgroundColor: [
+                    '#2C1F33',
+                    '#B9A38B',
+                    '#4F3F56',
+                    '#D4C4B5',
+                    '#1A1220'
+                ],
+                borderRadius: 6,
+                borderSkipped: false
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#2C1F33',
+                    titleColor: '#fff',
+                    bodyColor: '#B9A38B',
+                    padding: 10,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0,
+                        font: { family: 'Inter', size: 11 }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    ticks: {
+                        font: { family: 'Inter', size: 11 }
+                    },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,4 @@
+rate_mult,policy,tta_mean_h,tta_p90_h,ttr_mean_h,sla_share,imbalance,unassigned,fallbacks
+1.0,ilp_batch,0.044,0.074,41.879,0.36,0.0,0.8,0.0
+1.0,least_loaded,0.0,0.0,41.835,0.366,0.0,0.8,0.0
+1.0,round_robin,0.0,0.0,41.835,0.366,0.0,0.8,0.0

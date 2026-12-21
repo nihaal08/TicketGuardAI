@@ -1,0 +1,91 @@
+/* ============================================================
+   CompassIQ — Design System Variables
+   Deep Dark Purple + Warm Gold/Beige Luxury SaaS Theme
+   ============================================================ */
+
+:root {
+  /* ── Primary Colors ── */
+  --primary: #24192B;
+  --primary-light: #2D2033;
+  --primary-dark: #1A1220;
+  --accent: #C4AE92;
+  --accent-light: #D4C3AC;
+  --accent-dark: #A9957D;
+
+  /* ── Backgrounds (Dark SaaS) ── */
+  --bg-page: #1A1220;
+  --bg-surface: #24192B;
+  --bg-subtle: #2D2033;
+  --bg-muted: #33263A;
+
+  /* ── Text ── */
+  --text-primary: #F5F1EC;
+  --text-secondary: #C8C0CC;
+  --text-muted: #968D9C;
+  --text-light: #FAF8F5;
+
+  /* ── Borders ── */
+  --border: rgba(196, 174, 146, 0.20);
+  --border-strong: rgba(196, 174, 146, 0.35);
+  --border-subtle: rgba(196, 174, 146, 0.12);
+
+  /* ── Status Colors ── */
+  --success: #4ADE80;
+  --success-bg: rgba(74, 222, 128, 0.12);
+  --success-border: rgba(74, 222, 128, 0.35);
+  --warning: #FBBF24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.35);
+  --danger: #F87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --info: #60A5FA;
+  --info-bg: rgba(96, 165, 250, 0.12);
+  --info-border: rgba(96, 165, 250, 0.35);
+
+  /* ── Priority Colors ── */
+  --priority-critical: #F87171;
+  --priority-critical-bg: rgba(248, 113, 113, 0.18);
+  --priority-high: #FB923C;
+  --priority-high-bg: rgba(251, 146, 60, 0.18);
+  --priority-medium: #FBBF24;
+  --priority-medium-bg: rgba(251, 191, 36, 0.18);
+  --priority-low: #4ADE80;
+  --priority-low-bg: rgba(74, 222, 128, 0.18);
+
+  /* ── Navbar ── */
+  --navbar-bg: #1A1220;
+  --navbar-text: rgba(245, 241, 236, 0.85);
+  --navbar-text-active: #F5F1EC;
+  --navbar-accent: #C4AE92;
+  --navbar-border: rgba(196, 174, 146, 0.15);
+  --navbar-height: 60px;
+
+  /* ── Typography ── */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* ── Spacing ── */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+
+  /* ── Border Radius ── */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-full: 9999px;
+
+  /* ── Shadows (Dark SaaS) ── */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.55);
+
+  /* ── Transitions ── */
+  --transition: 150ms ease;
+  --transition-md: 250ms ease;
+}

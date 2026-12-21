@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Departments & SLA — CompassIQ{% endblock %}
+
+{% block content %}
+<div class="page-content">
+<div class="page-container">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-inner">
+            <div>
+                <h1 class="page-title">Departments & SLA Management</h1>
+                <p class="page-subtitle">Configure routing endpoints, service level agreement targets, and staff assignments.</p>
+            </div>
+            <div style="display:flex;gap:var(--space-sm);">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-ghost btn-sm">
+                    <i class="bi bi-arrow-left"></i> Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Departments Grid -->
+    <div class="departments-grid">
+        {% for dept in departments %}
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+            <div class="card-header" style="padding: 1rem 0.9rem 0.75rem;">
+                <div style="min-width:0;flex:1;">
+                    <h2 class="card-title" style="font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ dept.deptname }}">{{ dept.deptname }}</h2>
+                    <span class="badge badge-category-{{ dept.deptname | replace(' ', '') | replace('&', '') }}" style="margin-top:0.35rem;font-size:0.6875rem;">
+                        Dept ID: #{{ dept.deptid }}
+                    </span>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                    <div style="font-size:1rem;font-weight:700;color:var(--primary);">{{ dept.sla_target_hours }}h</div>
+                    <div style="font-size:0.625rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.05em;">SLA Target</div>
+                </div>
+            </div>
+            <div class="card-body" style="padding: 0.75rem 0.9rem;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem;margin-bottom:var(--space-sm);">
+                    <div style="background:var(--bg-subtle);padding:0.5rem 0.3rem;border-radius:var(--radius-md);text-align:center;">
+                        <div style="font-size:1.15rem;font-weight:700;color:var(--text-primary);">{{ dept.ticket_count or 0 }}</div>
+                        <div style="font-size:0.6875rem;color:var(--text-muted);">Total Tickets</div>
+                    </div>
+                    <div style="background:var(--bg-subtle);padding:0.5rem 0.3rem;border-radius:var(--radius-md);text-align:center;">
+                        <div style="font-size:1.15rem;font-weight:700;color:var(--warning);">{{ dept.open_ticket_count or 0 }}</div>
+                        <div style="font-size:0.6875rem;color:var(--text-muted);">Open Queue</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:0.6875rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.05em;">
+                        Assigned Agents ({{ dept.agents|length if dept.agents else 0 }})
+                    </div>
+                    {% if dept.agents %}
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                        {% for ag in dept.agents %}
+                        <span style="font-size:0.6875rem;padding:2px 6px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-full);color:var(--text-primary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                            {{ ag.agent_name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p style="font-size:0.7rem;color:var(--text-muted);margin:0;">No specific agents assigned</p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-footer" style="padding:0.55rem 0.9rem;background:var(--bg-subtle);border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:0.6875rem;color:var(--text-muted);">Auto AI Routing</span>
+                <a href="{{ url_for('admin_tickets') }}?department={{ dept.deptname }}" class="btn btn-view btn-sm" style="font-size:0.75rem;padding:0.25rem 0.55rem;">
+                    View Tickets <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Assigned Tickets — CompassIQ{% endblock %}
+
+{% block content %}
+<div class="page-content">
+<div class="page-container">
+
+    <div class="page-header">
+        <div class="page-header-inner">
+            <div>
+                <h1 class="page-title">Assigned Tickets</h1>
+                <p class="page-subtitle">Manage all tickets assigned to your department.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Filters -->
+    <div class="card" style="margin-bottom:var(--space-lg);">
+        <div class="card-body" style="padding:var(--space-md);">
+            <form method="GET" action="{{ url_for('agent_assigned_tickets') }}">
+                <div class="search-bar">
+                    <div class="search-input-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" name="q" class="form-control"
+                               placeholder="Search ticket ID, subject, customer…"
+                               value="{{ request.args.get('q', '') }}">
+                    </div>
+                    <div class="filter-group">
+                        <select name="status" class="form-select" onchange="this.form.submit()">
+                            <option value="">All Status</option>
+                            <option value="Submitted" {% if request.args.get('status') == 'Submitted' %}selected{% endif %}>Submitted</option>
+                            <option value="In Progress" {% if request.args.get('status') == 'In Progress' %}selected{% endif %}>In Progress</option>
+                            <option value="Resolved" {% if request.args.get('status') == 'Resolved' %}selected{% endif %}>Resolved</option>
+                            <option value="Closed" {% if request.args.get('status') == 'Closed' %}selected{% endif %}>Closed</option>
+                        </select>
+                        <select name="priority" class="form-select" onchange="this.form.submit()">
+                            <option value="">All Priorities</option>
+                            <option value="Critical" {% if request.args.get('priority') == 'Critical' %}selected{% endif %}>Critical</option>
+                            <option value="High" {% if request.args.get('priority') == 'High' %}selected{% endif %}>High</option>
+                            <option value="Medium" {% if request.args.get('priority') == 'Medium' %}selected{% endif %}>Medium</option>
+                            <option value="Low" {% if request.args.get('priority') == 'Low' %}selected{% endif %}>Low</option>
+                        </select>
+                        <select name="sort" class="form-select" onchange="this.form.submit()">
+                            <option value="newest" {% if request.args.get('sort', 'newest') == 'newest' %}selected{% endif %}>Newest First</option>
+                            <option value="oldest" {% if request.args.get('sort') == 'oldest' %}selected{% endif %}>Oldest First</option>
+                            <option value="priority_high" {% if request.args.get('sort') == 'priority_high' %}selected{% endif %}>Highest Priority</option>
+                            <option value="priority_low" {% if request.args.get('sort') == 'priority_low' %}selected{% endif %}>Lowest Priority</option>
+                            <option value="updated" {% if request.args.get('sort') == 'updated' %}selected{% endif %}>Recently Updated</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i> Search</button>
+                        {% if request.args.get('q') or request.args.get('status') or request.args.get('priority') %}
+                        <a href="{{ url_for('agent_assigned_tickets') }}" class="btn btn-ghost btn-sm"><i class="bi bi-x"></i> Clear</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tickets Table -->
+    <div class="card">
+        {% if tickets %}
+        <div class="table-wrapper" style="border:none;border-radius:var(--radius-lg);">
+            <table style="min-width:840px;">
+                <thead>
+                    <tr>
+                        <th class="col-id" style="width:160px;min-width:150px;white-space:nowrap;">Ticket ID</th>
+                        <th>Subject</th>
+                        <th style="white-space:nowrap;width:100px;">Priority</th>
+                        <th style="white-space:nowrap;width:110px;">Status</th>
+                        <th style="white-space:nowrap;">Customer</th>
+                        <th style="white-space:nowrap;">Category</th>
+                        <th class="col-created" style="white-space:nowrap;width:115px;">Created</th>
+                        <th class="col-actions" style="width:90px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr>
+                        <td class="cell-id" style="white-space:nowrap;"><span class="ticket-id">{{ ticket.ticketno }}</span></td>
+                        <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">{{ ticket.subject }}</td>
+                        <td style="white-space:nowrap;">
+                            <span class="badge badge-{{ (ticket.predicted_priority or 'Medium') | lower }}">
+                                {{ ticket.predicted_priority or 'Medium' }}
+                            </span>
+                        </td>
+                        <td style="white-space:nowrap;">
+                            {% set s = (ticket.status or 'Submitted') | lower | replace(' ', '-') %}
+                            <span class="badge badge-{{ s }}">{{ ticket.status }}</span>
+                        </td>
+                        <td style="font-size:0.8125rem;color:var(--text-secondary);white-space:nowrap;">{{ ticket.customer_name or '—' }}</td>
+                        <td style="font-size:0.8125rem;color:var(--text-secondary);white-space:nowrap;">{{ ticket.predicted_category or ticket.department_name or '—' }}</td>
+                        <td class="cell-created" style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">{{ ticket.submitdate[:10] if ticket.submitdate else '—' }}</td>
+                        <td class="cell-actions" style="white-space:nowrap;text-align:right;">
+                            <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.ticketno) }}" class="btn btn-view btn-sm">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer" style="font-size:0.8125rem;color:var(--text-muted);">
+            {{ tickets | length }} ticket{{ 's' if tickets | length != 1 else '' }}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-inbox empty-state-icon"></i>
+            <div class="empty-state-title">No tickets found</div>
+            <p class="empty-state-desc">
+                {% if request.args.get('q') or request.args.get('status') or request.args.get('priority') %}
+                    No tickets match your filters.
+                {% else %}
+                    No tickets assigned to your department.
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+</div>
+{% endblock %}

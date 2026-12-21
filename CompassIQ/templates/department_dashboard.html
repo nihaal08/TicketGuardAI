@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Agent Dashboard — CompassIQ{% endblock %}
+
+{% block content %}
+<div class="page-content">
+<div class="page-container">
+
+    <div class="page-header">
+        <div class="page-header-inner">
+            <div>
+                <h1 class="page-title">{{ department }} Dashboard</h1>
+                <p class="page-subtitle">Your department's ticket queue and workload overview.</p>
+            </div>
+            <a href="{{ url_for('agent_assigned_tickets') }}" class="btn btn-primary">
+                <i class="bi bi-list-task"></i> View All Assigned
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="dept-stats-grid">
+        <div class="stat-card accent-top">
+            <div class="stat-label">Total</div>
+            <div class="stat-value">{{ counts.total or 0 }}</div>
+            <p class="stat-desc">All tickets</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Open</div>
+            <div class="stat-value" style="color:var(--info);">{{ counts.count_submitted or 0 }}</div>
+            <p class="stat-desc">Submitted</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">In Progress</div>
+            <div class="stat-value" style="color:var(--warning);">{{ counts.count_in_progress or 0 }}</div>
+            <p class="stat-desc">Active</p>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" style="color:var(--success);">{{ counts.count_resolved or 0 }}</div>
+            <p class="stat-desc">CSAT: {{ counts.avg_csat or '—' }}</p>
+        </div>
+    </div>
+
+    <div class="dashboard-grid dept-dashboard-layout">
+        <!-- Priority Queue -->
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Ticket Queue</h2>
+                <div style="display:flex;gap:var(--space-xs);">
+                    <a href="?status=all" class="btn btn-sm {% if not current_status or current_status == 'all' %}btn-primary{% else %}btn-ghost{% endif %}">All</a>
+                    <a href="?status=Submitted" class="btn btn-sm {% if current_status in ['Submitted', 'Open'] %}btn-primary{% else %}btn-ghost{% endif %}">Open</a>
+                    <a href="?status=In Progress" class="btn btn-sm {% if current_status in ['In Progress', 'Active'] %}btn-primary{% else %}btn-ghost{% endif %}">Active</a>
+                    <a href="?status=Resolved" class="btn btn-sm {% if current_status in ['Resolved', 'Closed'] %}btn-primary{% else %}btn-ghost{% endif %}">Resolved</a>
+                </div>
+            </div>
+            {% if tickets %}
+            <div class="table-wrapper" style="border:none;border-radius:0;">
+                <table style="min-width:760px;">
+                    <thead>
+                        <tr>
+                            <th class="col-id" style="width:160px;min-width:150px;white-space:nowrap;">Ticket ID</th>
+                            <th>Subject</th>
+                            <th style="white-space:nowrap;width:100px;">Priority</th>
+                            <th style="white-space:nowrap;width:110px;">Status</th>
+                            <th style="white-space:nowrap;">Customer</th>
+                            <th class="col-created" style="white-space:nowrap;width:115px;min-width:110px;">Created</th>
+                            <th class="col-actions" style="width:90px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in tickets[:15] %}
+                        <tr>
+                            <td class="cell-id" style="white-space:nowrap;"><span class="ticket-id">{{ ticket.ticketno }}</span></td>
+                            <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;">{{ ticket.subject }}</td>
+                            <td style="white-space:nowrap;">
+                                <span class="badge badge-{{ (ticket.predicted_priority or 'Medium') | lower }}">
+                                    {{ ticket.predicted_priority or 'Medium' }}
+                                </span>
+                            </td>
+                            <td style="white-space:nowrap;">
+                                {% set s = (ticket.status or 'Submitted') | lower | replace(' ', '-') %}
+                                <span class="badge badge-{{ s }}">{{ ticket.status }}</span>
+                            </td>
+                            <td style="font-size:0.8125rem;color:var(--text-secondary);white-space:nowrap;">{{ ticket.customer_name or '—' }}</td>
+                            <td class="cell-created" style="font-size:0.75rem;color:var(--text-muted);white-space:nowrap;">{{ ticket.submitdate[:10] if ticket.submitdate else '—' }}</td>
+                            <td class="cell-actions" style="white-space:nowrap;text-align:right;">
+                                <a href="{{ url_for('agent_ticket_details', ticket_id=ticket.ticketno) }}" class="btn btn-view btn-sm">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer" style="font-size:0.8125rem;">
+                Showing {{ [tickets | length, 15] | min }} of {{ tickets | length }} ticket{{ 's' if tickets | length != 1 else '' }}
+                {% if tickets | length > 15 %}
+                — <a href="{{ url_for('agent_assigned_tickets') }}">View all</a>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox empty-state-icon"></i>
+                <div class="empty-state-title">No tickets in queue</div>
+                <p class="empty-state-desc">No tickets assigned to your department {% if current_status != 'all' %}with status "{{ current_status }}"{% endif %}.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Activity + Priority Summary -->
+        <div style="display:flex;flex-direction:column;gap:var(--space-lg);">
+
+            <!-- Priority Breakdown -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Priority Breakdown</h2>
+                </div>
+                <div class="card-body" style="padding:var(--space-md);">
+                    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+                        {% for label, cls in [('Critical', 'badge-critical'), ('High', 'badge-high'), ('Medium', 'badge-medium'), ('Low', 'badge-low')] %}
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:0.375rem 0;border-bottom:1px solid var(--border-subtle);">
+                            <span class="badge {{ cls }}">{{ label }}</span>
+                            <span style="font-size:1rem;font-weight:700;color:var(--text-primary);">{{ priority_counts.get(label, 0) if priority_counts is defined else 0 }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Info -->
+            <div class="ml-analysis">
+                <div class="ml-analysis-header">
+                    <i class="bi bi-diagram-3"></i> Department Info
+                </div>
+                <div class="ml-analysis-body">
+                    <div class="ml-row">
+                        <span class="ml-row-label">Department</span>
+                        <span class="ml-row-value">{{ department }}</span>
+                    </div>
+                    <div class="ml-row">
+                        <span class="ml-row-label">Agent</span>
+                        <span class="ml-row-value">{{ g.user.custname }}</span>
+                    </div>
+                    <div class="ml-row">
+                        <span class="ml-row-label">Avg. CSAT</span>
+                        <span class="ml-row-value">{{ counts.avg_csat or '—' }} / 5</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+</div>
+{% endblock %}
