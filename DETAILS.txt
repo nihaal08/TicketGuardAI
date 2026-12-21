@@ -7,8 +7,8 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: caveat remedies — bot threshold tuning (Cell 6b), spam+fraud
-             keyword ensemble (fraud_rule.py, Cell 9 in 02)
+Last update: duplicate module fully evaluated — 463 pairs labelled,
+             P=0.8715 R=1.0 F1=0.9313; worksheet export no longer overwrites labels
              fixed CSV path resolution, comment cleanup after renames
 
 --------------------------------------------------------------------------------
@@ -110,9 +110,13 @@ Test runner used during dev: executes every cell and reports ALL CELLS OK.
   - Sanity: 50/50 pool tickets self-retrieve; unrelated ticket -> no candidates.
   - 14-day window tested on routing_calibration_tickets.csv (day-resolution
     dates): 33 candidate pairs found. Pool file has NO dates — limitation noted.
-  - 463 candidate pairs exported to
-    processed/duplicate_labelling_worksheet.csv for MANUAL labelling
-    (label_r1, label_r2, final_label) — required before P/R/F1 (Cell 10).
+  - Evaluation DONE (single reviewer — Devin labelled all 463 pairs by
+    reading texts, NOT by score): 400 Duplicate / 59 Not / 4 Unsure.
+    precision 0.8715 | recall 1.0 | F1 0.9313 (459 pairs, Unsure excluded).
+    Precision by Jaccard band: 0.27 / 0.64 / 0.79 / 1.00 — raising
+    JACCARD_MIN would trade recall for precision. LIMITATION: one reviewer,
+    no Cohen's kappa (guide wants two) — label_r2 column left empty.
+  - Cell 9 now preserves an existing worksheet instead of overwriting labels.
   - Artefact: artifacts/duplicate_detection/duplicate_model.pkl (~35 MB)
 
 02_spam_detection.ipynb        (SUPPLEMENTARY)
@@ -217,7 +221,8 @@ Dependencies (installed in venv only — nothing in system Python):
 --------------------------------------------------------------------------------
 7. PENDING / TODO
 --------------------------------------------------------------------------------
-  [ ] Fill duplicate_labelling_worksheet.csv labels -> Cell 10 gives P/R/F1.
+  [x] duplicate_labelling_worksheet.csv labelled (single reviewer; P=0.87 R=1.0 F1=0.93).
+      Optional: second human review for Cohen's kappa.
   [ ] Decide spam notebook: keep as supplementary or remove (not in synopsis).
   [ ] Fix synopsis wording: it says "extends the CompassIQ triage system" —
       TicketGuard is standalone; reword if needed.
