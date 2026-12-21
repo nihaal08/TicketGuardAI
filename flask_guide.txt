@@ -1,0 +1,578 @@
+================================================================================
+TICKETGUARD — FLASK + FRONTEND BUILD GUIDE
+================================================================================
+Purpose : reference for assembling the web app on top of the verified ML work.
+Scope   : backend services, database, routes, and the pages the frontend needs.
+Rule    : every AI module is ADVISORY. Nothing auto-merges, auto-blocks,
+          auto-rejects, or auto-closes a ticket. A human always decides.
+
+--------------------------------------------------------------------------------
+0. BIG PICTURE
+--------------------------------------------------------------------------------
+Customer submits ticket
+        |
+        v
+Flask route (/tickets/new or /api/tickets)
+        |
+        +--> duplicate_service.check()      -> possible duplicate warning
+        +--> category_service.predict()     -> topic + department + confidence
+        +--> priority_service.predict()     -> Critical/High/Medium/Low
+        +--> bot_service.score()            -> internal bot-risk score
+        |
+        v
+Ticket saved as status='Submitted', assigned_agent_id=NULL, deptid set
+        |
+        v
+Routing batch (every 5 min or manual supervisor run)
+        -> ILP assigns agent OR leaves unassigned for supervisor queue
+        |
+        v
+Agent queue / supervisor review queues / customer ticket history
+
+The ML notebooks are the experiment/proof layer. The Flask app should NOT import
+notebook cells. It should use small service modules that load the saved
+artifacts or rebuild lightweight indexes from the database.
+
+--------------------------------------------------------------------------------
+1. WHAT THE ML PART ACTUALLY DOES
+--------------------------------------------------------------------------------
+
+1.1 DUPLICATE DETECTION — services/duplicate_service.py
+--------------------------------------------------------------------------------
+What it is:
+  Hybrid two-stage checker for live ticket rows.
+
+  Stage 1 RULE  : same custid + very similar text vs that customer's OPEN
+                  tickets -> 'self_duplicate' hit.
+  Stage 2 ML    : MinHash/LSH candidate retrieval verified by exact word
+                  3-gram Jaccard AND TF-IDF cosine, restricted to OPEN tickets
+                  inside a 14-day window.
+
+Backend contract:
+  from services.duplicate_service import DuplicateChecker
+
+  checker = DuplicateChecker(
+      k=3, num_perm=128, lsh_threshold=0.4,
+      jaccard_min=0.30, cosine_min=0.55,
+      window_days=14, self_dup_jaccard=0.80, top_n=5,
+  )
+  checker.build(ticket_rows)   # rows from DB; call again after bulk changes
+
+  result = checker.check(
+      text=new_ticket['description'],
+      custid=new_ticket['custid'],
+      submitdate=new_ticket['created_at'],
+      customer_open_tickets=None,   # optional explicit rows; else uses index
+  )
+
+Input row keys accepted (flexible):
+  id/ticket_id/ticketno, custid/customer_id/customerid,
+  text/description/Document/ticket_text,
+  submitdate/submission_date/created_at/Submission_Date,
+  status/ticket_status/state
+
+Output dict:
+  {
+    'self_duplicate'          : bool,
+    'rule_hits'               : [{'ticket_id','jaccard','stage','custid',...}],
+    'ml_proposals'            : [{'ticket_id','pool_id','custid','jaccard',
+                                 'cosine','matched_text','stage'}],
+    'ml_candidates_window_skipped': int,
+    'flag_for_review'         : bool,
+    'window_days'             : 14,
+    'thresholds'              : {...},
+    'note'                    : 'advisory only ...'
+  }
+
+Important implementation notes:
+  - The service builds its OWN index from DB rows. It does NOT load
+    ml_pipelines/artifacts/duplicate_detection/duplicate_model.pkl; that pickle
+    is the notebook experiment artefact (~35 MB demo pool), not the live index.
+  - Only OPEN_STATUSES tickets are eligible for ML proposals.
+    OPEN_STATUSES in the service = submitted/under review/in progress/open/new/
+    pending/assigned (case-insensitive; missing status treated as open).
+  - If submitdate is missing, ML proposals are skipped conservatively
+    (window cannot be verified). Rule hits can still appear.
+  - Store proposals in duplicate_candidates with status
+    'pending'/'approved'/'rejected'. NEVER merge automatically.
+
+--------------------------------------------------------------------------------
+1.2 BOT SCREENING — artifact: bot_screener.joblib
+--------------------------------------------------------------------------------
+What it is:
+  GradientBoosting classifier over 6 behavioural features. It scores how
+  bot-like a submission PATTERN is. It never blocks accounts or rejects tickets.
+
+Artefact:
+  ml_pipelines/artifacts/bot_screening/bot_screener.joblib
+  version 'bot-screener-v1'
+
+Bundle keys (verified):
+  model, scaler, feature_names, threshold, model_version, config, metrics
+  threshold = 0.45  (best-F1 operating point stored in the bundle)
+  feature_names = ['rate_1h','rate_24h','min_gap_seconds','night_share',
+                   'account_age_days','text_reuse']
+  config.night_window = [22, 6]
+  config.synthetic_only = True   # labels are synthetic; retrain on real data later
+
+Feature definitions (compute from DB, not from the notebook simulator):
+  rate_1h          : max submissions by this customer in any 1-hour window
+                     over the lookback period (sessions/tickets per hour).
+  rate_24h         : submissions by this customer in last 24h.
+  min_gap_seconds  : smallest gap between consecutive submission timestamps
+                     (use a large default such as 86400 if <2 submissions).
+  night_share      : fraction of submissions whose local hour is in
+                     [22,6) i.e. hour>=22 or hour<6.
+  account_age_days : (now - customer.created_at) in days; if missing use a
+                     documented default and flag the row (do not crash).
+  text_reuse       : max pairwise word-Jaccard among this customer's recent
+                     ticket texts; 0.0 if fewer than 2 texts.
+
+Backend contract to create (services/bot_service.py):
+  bundle = joblib.load(ART / 'bot_screening/bot_screener.joblib')
+  score = float(bundle['model'].predict_proba(
+      bundle['scaler'].transform([[features[f] for f in bundle['feature_names']]])
+  )[0,1])
+  review_threshold = 0.60   # high-precision point for the daily budget queue;
+                            # bundle['threshold']=0.45 is the generic flag point
+
+DB usage:
+  - Write every score to bot_scores (ticket_id, feature_json, score,
+    threshold_used, created_at).
+  - If score >= REVIEW_THRESHOLD and daily budget remains, insert into
+    bot_reviews with status 'pending' and increment review_budget.
+  - Supervisor sees score + features + matched reason; customer never sees it.
+
+--------------------------------------------------------------------------------
+1.3 CATEGORY PREDICTION — artifact: category_predictor.joblib
+--------------------------------------------------------------------------------
+What it is:
+  LinearSVC + TF-IDF predicting one of 8 IT-support topics, then mapping topic
+  -> TicketGuard department for routing eligibility.
+
+Artefact:
+  ml_pipelines/artifacts/category_prediction/category_predictor.joblib
+  version 'category-predictor-v1', model_name 'LinearSVC'
+
+Bundle keys (verified):
+  model, vectorizer, model_name, model_version, classes, topic_to_dept,
+  config, metrics
+
+Classes:
+  Access, Administrative rights, HR Support, Hardware, Internal Project,
+  Miscellaneous, Purchase, Storage
+
+topic_to_dept (single source of truth for routing):
+  Hardware              -> Technical
+  Storage               -> Technical
+  Access                -> Account
+  Purchase              -> Billing
+  HR Support            -> General Inquiry
+  Internal Project      -> General Inquiry
+  Administrative rights -> General Inquiry
+  Miscellaneous         -> General Inquiry
+
+Backend contract to create (services/category_service.py):
+  def predict_category(text):
+      x = bundle['vectorizer'].transform([clean_text(text)])
+      topic = bundle['model'].predict(x)[0]
+      # confidence = softmax over decision_function scores (same as notebook)
+      return {'topic': topic,
+              'department': bundle['topic_to_dept'].get(topic,'General Inquiry'),
+              'confidence': conf}
+
+Use in Flask:
+  - Store predicted topic in tickets.category_topic (optional audit column).
+  - Store department short name in tickets.department and map to deptid for
+    CompassIQ-style queues (see §3.4).
+  - Low confidence is NOT an error; still route by best department but allow
+    supervisor override.
+
+Caveat:
+  Accuracy ceiling ~0.86 is dataset noise, not a model bug. Do not claim
+  higher real-world accuracy without retraining on genuine tickets.
+
+--------------------------------------------------------------------------------
+1.4 PRIORITY — ml_pipelines/priority_rules.py (rules, not ML)
+--------------------------------------------------------------------------------
+What it is:
+  Transparent keyword + SLA-breach classifier. Chosen over ML because the only
+  labelled priority data has labels independent of text (synthetic noise).
+
+Contract:
+  from priority_rules import predict_priority
+  predict_priority(text, hours_open=0.0, sla_hours=24.0)
+    -> {'priority': 'Critical|High|Medium|Low',
+        'reason': 'matched pattern ...',
+        'bumped': bool}
+
+Order (first match wins):
+  Critical : outage/down, breach/legal, cannot-login+urgent, double charge
+  High     : urgent/asap, broken/fails/error, cannot/can't, overdue/suspended,
+             refund/chargeback, down/offline/timeout
+  Low      : thanks/feedback/status-check
+  Medium   : default + how-to/please/request/slow/intermittent
+  SLA bump : if hours_open > sla_hours, raise one level (Critical stays).
+
+Flask use:
+  - On ticket create: predict_priority(description, hours_open=0,
+    sla_hours=dept SLA). Store priority + reason.
+  - Before routing batch: recompute hours_open for waiting tickets and allow
+    SLA bump to affect priority weight.
+  - Show 'reason' to agents/supervisors for explainability; customers see only
+    the priority label if at all.
+
+Suggested service layout:
+  services/priority_service.py  -> thin wrapper importing
+  ml_pipelines.priority_rules OR copy priority_rules.py into services/.
+  Prefer copying the pure rule module into services/ so the backend does not
+  depend on the ml_pipelines folder at runtime.
+
+--------------------------------------------------------------------------------
+1.5 ROUTING — artifacts/routing/routing_config.json (+ notebook ILP code)
+--------------------------------------------------------------------------------
+What it is:
+  Workload-aware batch assignment. Waiting tickets are assigned to agents by an
+  Integer Linear Program (PuLP 2.9.0 + CBC) minimising priority-weighted
+  handling time inside capacity/skill limits. Greedy least-loaded fallback if
+  the solver fails. Unassigned tickets go to the supervisor queue.
+
+Verified config values (routing_config.json):
+  open_statuses      = ['Submitted','Under Review','In Progress']
+  priority_weights   = {'Critical':4,'High':3,'Medium':2,'Low':1}
+  default_capacity   = 10
+  unassigned_penalty = 1000.0   # per unit priority weight (guide's literal
+                                # 10*w is infeasible-scale; documented)
+  solver             = 'PuLP 2.9.0 + CBC'
+  time_limit_s       = 10
+  batch_minutes      = 5
+  arrival_per_day    = 27.4     # calibration only, not a runtime constant
+  agents             = 5 demo agents A-01..A-05, one per department, max_open=10
+  category_hours     = {Technical:24, Account:31, Billing:32,
+                        General Inquiry:32, Fraud:11}
+
+Routing categories -> departments -> deptid (CompassIQ-style contract):
+  Technical       -> Technical Support   -> deptid 1
+  Billing         -> Billing Support     -> deptid 2
+  Account         -> Account Support     -> deptid 3
+  General Inquiry -> General Inquiry     -> deptid 4
+  Fraud           -> Fraud & Security    -> deptid 5
+
+Rule for writes:
+  Every routing decision writes BOTH deptid (department route) and
+  assigned_agent_id (agent route). Status stays 'Submitted' until an agent
+  claims/acts. Unassigned (agent_id NULL) stays claimable by dept agents.
+
+Backend work needed:
+  Create services/routing_service.py by porting these notebook functions:
+    eligible_agents(ticket, agents_df, open_map)
+    build_cost(ticket, agent_id, agents_df, open_map)
+    solve_batch(tickets, agents_df, open_map, time_limit=10)
+    greedy_least_loaded(tickets, agents_df, open_map, solver_status)
+  Load agents/capacity/skills from DB tables (agent_skills, agent_capacity or
+  agents + agent_skills), NOT from the notebook's hard-coded AGENTS frame.
+  Load cat_hours from routing_config.json or a config table.
+
+Batch trigger options:
+  - APScheduler/cron every 5 minutes calling run_routing_batch().
+  - Manual supervisor button POST /routing/run.
+  - On ticket creation do NOT solve immediately; queue for next batch
+    (matches the 5-minute batch design).
+
+Output of solve_batch:
+  {'assignments': {ticket_id: agent_id},
+   'unassigned': [ticket_id,...],
+   'status': 'Optimal'|'Fallback'|...,
+   'objective': float,
+   'fallback_used': 0|1}
+
+DB writes per batch:
+  - INSERT routing_batches (status, started/finished, objective, fallback_used)
+  - For each assignment: UPDATE tickets SET assigned_agent_id=?, deptid=?,
+    status='Submitted' (unchanged) WHERE id=? AND status='Submitted'
+    AND assigned_agent_id IS NULL
+  - INSERT ticket_assignments audit rows (batch_id, ticket_id, agent_id,
+    deptid, objective_cost if available)
+  - For unassigned: leave assigned_agent_id NULL; supervisor queue shows them.
+
+--------------------------------------------------------------------------------
+1.6 FRAUD / FRAUD & SECURITY QUEUE
+--------------------------------------------------------------------------------
+Not an ML module. Use a transparent keyword rule to flag possible fraud for the
+Fraud & Security department queue (deptid 5). Keep it advisory: it routes or
+labels for review, it does not accuse or block.
+
+Suggested rule ideas (tune later):
+  'unauthorized charge', 'charged twice', 'refund fraud', 'verify your account',
+  'send otp', 'share otp', 'suspended account', 'crypto', 'bitcoin', 'gift card',
+  'urgent wire transfer', 'password reset link' + suspicious urgency.
+
+Implementation:
+  services/fraud_rule.py with flag_fraud(text)->{flag,matched_rule}.
+  If flag OR category/department == Fraud, ensure deptid=5 routing/queue.
+
+--------------------------------------------------------------------------------
+2. DATABASE SCHEMA (SQLite first; keep SQL portable)
+--------------------------------------------------------------------------------
+Core tables
+  customers(id PK, name, email UNIQUE, created_at, status)
+  agents(id PK, name, role CHECK(role IN ('agent','supervisor','admin')),
+         status CHECK(status IN ('pending','approved','suspended')),
+         available INTEGER DEFAULT 1, created_at)
+  departments(id PK, name UNIQUE, sla_target_hours INTEGER)
+  tickets(id PK, ticketno UNIQUE, custid FK->customers.id,
+         subject, description, status DEFAULT 'Submitted',
+         priority DEFAULT 'Medium', priority_reason,
+         category_topic, department, deptid,
+         assigned_agent_id NULL FK->agents.id,
+         bot_score REAL NULL, duplicate_flag INTEGER DEFAULT 0,
+         fraud_flag INTEGER DEFAULT 0, fraud_rule,
+         created_at, updated_at, resolved_at NULL)
+  ticket_messages(id PK, ticket_id FK, author_type, author_id, body, created_at)
+
+Routing/skill tables
+  agent_skills(agent_id FK, category, PRIMARY KEY(agent_id, category))
+  agent_capacity(agent_id PK FK, max_open INTEGER DEFAULT 10, current_open INTEGER DEFAULT 0)
+  routing_batches(id PK, started_at, finished_at, status, objective REAL,
+                  fallback_used INTEGER, notes)
+  ticket_assignments(id PK, batch_id FK, ticket_id FK, agent_id FK NULL,
+                     deptid INTEGER, objective_cost REAL, created_at)
+
+AI audit/review tables
+  duplicate_candidates(id PK, new_ticket_id FK, candidate_ticket_id FK NULL,
+                       jaccard REAL, cosine REAL, stage TEXT,
+                       window_days INTEGER, status DEFAULT 'pending',
+                       reviewer_id NULL, decision NULL, created_at)
+  bot_scores(id PK, ticket_id FK NULL, session_key TEXT NULL,
+             features_json TEXT, score REAL, threshold_used REAL,
+             review_status DEFAULT 'none', created_at)
+  bot_reviews(id PK, bot_score_id FK, reviewer_id FK,
+              decision CHECK(decision IN ('legit','bot','unsure')),
+              note, created_at)
+  review_budget(id PK, budget_date DATE UNIQUE, limit_n INTEGER,
+                used_n INTEGER DEFAULT 0)
+
+Status lifecycle (keep consistent everywhere):
+  Submitted -> Under Review -> In Progress -> Resolved -> Closed
+Open for routing/duplicate = Submitted, Under Review, In Progress.
+Waiting for routing = status 'Submitted' AND assigned_agent_id IS NULL.
+
+--------------------------------------------------------------------------------
+3. FLASK APP STRUCTURE
+--------------------------------------------------------------------------------
+Suggested layout
+  app.py                  # create_app(), register blueprints, start scheduler
+  config.py               # SECRET_KEY, DATABASE path, MODEL_DIR, thresholds
+  db.py                   # sqlite3 connection helper / SQLAlchemy if preferred
+  services/
+    duplicate_service.py  # EXISTS
+    bot_service.py        # TODO: load bot_screener.joblib, compute features
+    category_service.py   # TODO: load category_predictor.joblib
+    priority_service.py   # TODO: wrap priority_rules.py
+    fraud_rule.py         # TODO: keyword rule
+    routing_service.py    # TODO: port ILP batch solver
+  templates/              # Jinja pages
+  static/                 # css/js
+  tests/                  # pytest route + service tests
+
+Recommended dependencies already in venv:
+  flask, flask-wtf, python-dotenv, pulp==2.9.0, datasketch, scikit-learn,
+  joblib, numpy, pandas, scipy, pytest, jupyter (not needed at runtime)
+
+Model paths (relative to project root):
+  MODEL_DIR = Path(__file__).parent / 'ml_pipelines' / 'artifacts'
+  BOT_MODEL   = MODEL_DIR/'bot_screening'/'bot_screener.joblib'
+  CAT_MODEL   = MODEL_DIR/'category_prediction'/'category_predictor.joblib'
+  ROUTE_CFG   = MODEL_DIR/'routing'/'routing_config.json'
+  DUP_MODEL   = MODEL_DIR/'duplicate_detection'/'duplicate_model.pkl'  # demo only
+
+--------------------------------------------------------------------------------
+4. ROUTES / API CONTRACT
+--------------------------------------------------------------------------------
+Customer
+  GET  /register, /login, /logout
+  GET  /tickets                 # my tickets
+  GET  /tickets/new             # submit form
+  POST /tickets                 # create ticket; run duplicate/category/priority/bot
+  GET  /tickets/<id>            # detail + messages
+  POST /tickets/<id>/reply      # add message
+
+Agent
+  GET  /agent/queue             # my assigned + claimable dept tickets
+  GET  /agent/tickets/<id>
+  POST /agent/tickets/<id>/claim
+  POST /agent/tickets/<id>/status   # In Progress / Resolved / Closed
+  POST /agent/tickets/<id>/reply
+
+Supervisor
+  GET  /supervisor/duplicates   # pending duplicate_candidates
+  POST /supervisor/duplicates/<id>/decision   # approve/reject/merge-proposal
+  GET  /supervisor/bot-reviews  # pending bot_reviews ordered by score desc,
+                                # limited by today's review_budget
+  POST /supervisor/bot-reviews/<id>/decision
+  GET  /supervisor/routing      # waiting tickets, last batches, unassigned
+  POST /supervisor/routing/run  # manual batch run (also scheduler does this)
+  GET  /supervisor/agents       # manage skills/capacity/availability
+
+Admin (optional for first version)
+  CRUD agents, departments, agent_skills, agent_capacity, review_budget
+
+Useful JSON endpoints for testing
+  POST /api/duplicate-check     {text, custid, submitdate} -> checker.check()
+  POST /api/category-predict    {text} -> {topic,department,confidence}
+  POST /api/priority-predict    {text,hours_open,sla_hours} -> {...}
+  POST /api/bot-score           {features:{...}} -> {score,review}
+  GET  /api/routing/next-batch  -> dry-run solve_batch preview (no writes)
+
+Example POST /api/tickets flow (server-side pseudo-code)
+  text = form.description
+  dup  = duplicate_checker.check(text, custid, now)
+  cat  = category_service.predict_category(text)
+  pri  = priority_service.predict_priority(text, hours_open=0,
+                                           sla_hours=sla_for(cat.department))
+  bot  = bot_service.score_for_customer(custid, recent_ticket_texts, now)
+  fraud= fraud_rule.flag_fraud(text)
+  deptname = 'Fraud & Security' if fraud.flag or cat.department=='Fraud' \
+             else cat.department
+  deptid = DEPTID_BY_NAME[deptname]
+  INSERT ticket(status='Submitted', assigned_agent_id=NULL, deptid=deptid,
+                department=deptname, category_topic=cat.topic,
+                priority=pri.priority, priority_reason=pri.reason,
+                bot_score=bot.score, duplicate_flag=dup.flag_for_review,
+                fraud_flag=fraud.flag, fraud_rule=fraud.matched_rule)
+  if dup.flag_for_review: INSERT duplicate_candidates(...status='pending')
+  if bot.score >= REVIEW_THRESHOLD and budget left:
+      INSERT bot_scores(...); INSERT bot_reviews(...status='pending');
+      UPDATE review_budget SET used_n=used_n+1
+  flash('Ticket submitted.' + (' Possible duplicate found for review.' if dup else ''))
+
+--------------------------------------------------------------------------------
+5. FRONTEND / PAGES TO BUILD
+--------------------------------------------------------------------------------
+5.1 Customer: Submit ticket (/tickets/new)
+  Fields: subject, description, optional category hint (do not rely on it),
+          attachment optional later.
+  After submit:
+    - Always succeed if basic validation passes (AI is advisory).
+    - If duplicate_flag: show non-blocking banner "A similar ticket may already
+      exist — our team will review it." Link to /tickets/<id>.
+    - Never show bot_score or fraud_flag to the customer.
+
+5.2 Customer: My tickets (/tickets, /tickets/<id>)
+  Columns/cards: ticketno, subject, status badge, priority badge, created_at,
+                 assigned department (optional), last update.
+  Detail: description, message thread, status timeline
+          Submitted -> Under Review -> In Progress -> Resolved -> Closed.
+
+5.3 Agent: Queue (/agent/queue)
+  Tabs/filters: Assigned to me | Claimable in my departments.
+  Sort: Critical -> High -> Medium -> Low, then oldest waiting first.
+  Row shows: ticketno, customer (masked if policy prefers), subject, priority,
+             category_topic/dept, age, SLA remaining, duplicate warning icon,
+             bot_review_pending icon (internal only).
+  Actions: Claim, Start (In Progress), Resolve, Close, Reply.
+
+5.4 Agent: Ticket detail (/agent/tickets/<id>)
+  Show AI aids as suggestions, not decisions:
+    - Suggested department/category + confidence
+    - Priority reason (why Critical/High/etc.)
+    - Duplicate candidates list with jaccard/cosine and "view similar ticket"
+    - Bot score ONLY if agent role is allowed; otherwise hide.
+  Actions write status changes and messages.
+
+5.5 Supervisor: Duplicate review (/supervisor/duplicates)
+  Table: new ticket vs candidate ticket side-by-side (texts, dates, custid),
+         jaccard, cosine, stage (rule:self_account vs ml:lsh), window_days.
+  Buttons: Approve merge proposal / Reject / Mark unsure.
+  IMPORTANT: even 'approve' should NOT auto-merge in v1; it can link tickets or
+  add a note. Auto-merge is a later, explicitly-designed feature.
+
+5.6 Supervisor: Bot review (/supervisor/bot-reviews)
+  Queue ordered by bot score DESC, filtered to today's remaining budget.
+  Show feature vector (rate_1h, rate_24h, min_gap_seconds, night_share,
+  account_age_days, text_reuse) so the decision is explainable.
+  Buttons: Legit / Bot / Unsure + note.
+  Show budget meter: used_n / limit_n for today.
+
+5.7 Supervisor: Routing (/supervisor/routing)
+  Waiting tickets table: ticketno, priority, department, category, age,
+  eligible agents count, current best suggestion (dry-run optional).
+  Last routing_batches list: started/finished, status Optimal/Fallback,
+  objective, fallback_used, unassigned count.
+  Button: Run batch now (POST /routing/run). Scheduler also runs every 5 min.
+  Unassigned tickets highlighted -> supervisor can manually assign or leave
+  for dept self-claim.
+
+5.8 Admin: Agents & capacity (/supervisor/agents or /admin/agents)
+  Manage agent_skills (which categories each agent can take), max_open,
+  available flag, role/status. This directly changes ILP eligibility.
+
+--------------------------------------------------------------------------------
+6. BUILD ORDER (recommended)
+--------------------------------------------------------------------------------
+Phase 0 — foundation
+  [ ] SQLite schema + db.py + config.py
+  [ ] Auth-lite (customers/agents/supervisors) — can be simple session login
+  [ ] Base templates: base.html, nav by role, status badges, flash messages
+
+Phase 1 — duplicate module end-to-end
+  [ ] services/duplicate_service.py already exists
+  [ ] Refresh DuplicateChecker from open ticket rows on startup + after writes
+  [ ] POST /tickets runs check(); store duplicate_candidates pending
+  [ ] /supervisor/duplicates review UI
+
+Phase 2 — category + priority + fraud
+  [ ] services/category_service.py, priority_service.py, fraud_rule.py
+  [ ] Store category_topic, department, deptid, priority, fraud_flag on create
+  [ ] Show priority reason + category confidence to agents
+
+Phase 3 — bot screening
+  [ ] services/bot_service.py: compute 6 features from DB
+  [ ] bot_scores + bot_reviews + review_budget tables
+  [ ] /supervisor/bot-reviews queue with daily budget
+
+Phase 4 — routing
+  [ ] services/routing_service.py port of solve_batch + greedy fallback
+  [ ] agents/skills/capacity tables populated (start with 5 dept agents,
+      capacity 10, home-dept skills)
+  [ ] 5-minute scheduler + manual run button
+  [ ] /agent/queue + claim/status flow
+
+Phase 5 — polish + tests
+  [ ] pytest for services and routes (empty text, missing dates, solver
+      fallback, budget exhaustion, duplicate window edge cases)
+  [ ] Run ml_pipelines/verify_models.py after any retrain
+  [ ] Optional: retrain bot model on real logged features later
+
+--------------------------------------------------------------------------------
+7. VERIFICATION CHECKLIST BEFORE DEMO
+--------------------------------------------------------------------------------
+  [ ] python -m py_compile services/*.py app.py
+  [ ] python ml_pipelines/verify_models.py   # 19 checks PASS
+  [ ] Submit identical ticket twice from same customer -> duplicate warning
+  [ ] Submit same issue from two customers within 14 days -> ml proposal
+  [ ] Submit unrelated ticket -> no duplicate flag
+  [ ] Category predict on 4 sample texts -> expected departments
+  [ ] Priority predict: outage->Critical, how-to->Medium, thanks->Low,
+      SLA breach bumps one level
+  [ ] Bot score: calm human <0.45 ok, burst vector >=0.60 review
+  [ ] Routing dry-run: ILP status Optimal; force solver failure -> greedy
+      fallback still assigns deterministically
+  [ ] Capacity test: fill one dept agent to max_open -> overflow goes
+      unassigned/supervisor, not crashed
+  [ ] Review budget: exceed daily limit -> no new bot_reviews created
+
+--------------------------------------------------------------------------------
+8. HONEST CAVEATS TO REMEMBER (for viva/report)
+--------------------------------------------------------------------------------
+  - Bot model trained on synthetic sessions; treat scores as review evidence,
+    not truth. Plan to retrain on real features once the app logs them.
+  - Category model accuracy ~0.86 is limited by dataset template noise.
+  - Duplicate labels were single-reviewer; second_review_packet.csv exists for
+    a human second pass / Cohen's kappa.
+  - Priority is rule-based by design (labels in calibration data are noisy).
+  - Routing simulation compares policies under assumptions; it does not predict
+    real agent performance.
+  - routing_calibration_tickets.csv contains PII and is public in the repo;
+    use aggregate stats only and consider a sanitised file later.
+================================================================================

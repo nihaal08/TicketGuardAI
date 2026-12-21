@@ -7,7 +7,8 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: hybrid duplicate backend service added (services/duplicate_service.py);
+Last update: flask_guide.txt added (Flask/frontend build reference); hybrid
+             duplicate backend service added (services/duplicate_service.py);
              spam module removed earlier; notebooks renamed without numbers;
              duplicate module fully evaluated (P=0.8715 R=1.0 F1=0.9313)
 
@@ -53,6 +54,7 @@ decides. Nothing is auto-merged, auto-blocked or auto-closed.
 --------------------------------------------------------------------------------
 TicketGuard-AI/
 ├── DETAILS.txt                          <- this file
+├── flask_guide.txt                      <- Flask/frontend build reference
 ├── TicketGuard_Complete_Reference_Guide_v4.pdf   (full blueprint, ~1900 lines)
 ├── Dataset/                             (2 CSVs — see §3)
 ├── CompassIQ/                           (reference copy of previous-semester
@@ -229,7 +231,8 @@ Dependencies (installed in venv only — nothing in system Python):
       duplicate_candidates, bot_scores, bot_reviews, review_budget,
       agent_skills, agent_capacity, routing_batches, ticket_assignments),
       remaining services/ modules (bot/category/routing) + app.py wiring,
-      frontend, TC-01..21. duplicate_service.py is already in place.
+      frontend, TC-01..21. duplicate_service.py is already in place;
+      flask_guide.txt has the full build order/routes/schema.
   [ ] Fraud keyword rule for the Fraud & Security queue — code exists
       verbatim in the guide (fraud_rule.py was removed with the spam module).
   [ ] Sanitised version of routing_calibration_tickets.csv (PII) — optional.
