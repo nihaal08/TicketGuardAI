@@ -7,11 +7,12 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: demo Flask+SQLite+vanilla-JS web app added (app.py, db.py,
-             services/*, templates/, static/) — customer submit -> duplicate/
-             category/priority/fraud/bot -> ILP routing batch -> agent/supervisor
-             queues all verified end-to-end; flask_guide.txt remains the detailed
-             reference; hybrid duplicate backend service added earlier
+Last update: requirements.txt added; demo Flask+SQLite+vanilla-JS web app added
+             (app.py, db.py, services/*, templates/, static/) — customer submit ->
+             duplicate/category/priority/fraud/bot -> ILP routing batch ->
+             agent/supervisor queues all verified end-to-end; flask_guide.txt
+             remains the detailed reference; hybrid duplicate backend service
+             added earlier
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -56,6 +57,7 @@ decides. Nothing is auto-merged, auto-blocked or auto-closed.
 TicketGuard-AI/
 ├── DETAILS.txt                          <- this file
 ├── flask_guide.txt                      <- Flask/frontend build reference
+├── requirements.txt                     <- pinned Python dependencies
 ├── TicketGuard_Complete_Reference_Guide_v4.pdf   (full blueprint, ~1900 lines)
 ├── Dataset/                             (2 CSVs — see §3)
 ├── CompassIQ/                           (reference copy of previous-semester
@@ -201,7 +203,9 @@ priority_rules.py             (shared module — Flask services will import it)
 --------------------------------------------------------------------------------
   Windows PowerShell:
     cd C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
+    python -m venv venv
     .\venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
     # notebooks: open in VS Code -> select kernel .\venv\Scripts\python.exe
     # or: jupyter notebook ml_pipelines/
     # paths: every notebook resolves Dataset/ + artifacts via _paths.py —

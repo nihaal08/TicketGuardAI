@@ -1,0 +1,23 @@
+# TicketGuard — Python dependencies (versions from the project venv)
+# Install:  python -m venv venv && venv\Scripts\activate && pip install -r requirements.txt
+
+# Web demo app (Flask + SQLite + vanilla JS frontend)
+Flask==3.1.3
+Werkzeug==3.1.9
+Flask-WTF==1.3.0
+python-dotenv==1.2.4
+
+# ML / services
+PuLP==2.9.0                 # PINNED — PuLP 4.x breaks the routing API
+datasketch==2.0.0           # MinHash + LSH for duplicate detection
+scikit-learn==1.9.1         # TF-IDF, LinearSVC, GradientBoosting, metrics
+imbalanced-learn==0.14.2    # SMOTE used in bot_screening.ipynb
+joblib==1.6.0               # model artifact load/dump
+numpy==2.4.6
+pandas==3.1.2
+scipy==1.17.1
+simpy==4.1.2                # discrete-event routing simulation
+nltk==3.10.4
+
+# Development / verification
+pytest==9.2.0
