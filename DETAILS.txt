@@ -115,8 +115,13 @@ bot_screening.ipynb         (Module 2)
     (guide §5.3) — 4,000 sessions.
   - 6 features: rate_1h, rate_24h, min_gap_seconds, night_share,
     account_age_days, text_reuse.
-  - SMOTE + LogisticRegression; test accuracy 0.84; per-scenario
+  - SMOTE + classifier comparison (Cell 5): LogisticRegression vs
+    GradientBoosting — GB selected (test acc 0.85, F1 0.852, AUC 0.933);
+    SMOTE is a no-op on balanced classes (kept for guide fidelity).
+  - Per-scenario
     precision@B / recall@B / ROC-AUC reported (hard bots intentionally weaker).
+    New threshold sweep: best-F1 0.45, high-precision 0.60 for review budget;
+    borderline human now scores 0.44 -> correctly 'ok'.
   - Threshold tuning (Cell 6b): best-F1 threshold 0.40; high-precision
     operating point 0.65 recommended for the daily review budget (precision
     >= 0.90). Borderline humans (~0.54) are a documented limitation.
@@ -126,6 +131,8 @@ bot_screening.ipynb         (Module 2)
 category_prediction.ipynb   (routing support)
   - it_support_tickets.csv: 47,833 docs, 8 imbalanced topics.
   - LinearSVC best: accuracy 0.858 | macro F1 0.857
+    (alternatives benchmarked: word 1-3g, char_wb 3-5g, LogReg — all ~0.86;
+    ceiling is dataset noise, documented in notebook)
     (LogReg 0.854, MultinomialNB 0.771)
   - Per-class F1: Purchase 0.90, Storage 0.90, Access 0.89 best;
     Administrative rights 0.76 weakest.
@@ -203,7 +210,8 @@ Dependencies (installed in venv only — nothing in system Python):
 7. PENDING / TODO
 --------------------------------------------------------------------------------
   [x] duplicate_labelling_worksheet.csv labelled (single reviewer; P=0.87 R=1.0 F1=0.93).
-      Optional: second human review for Cohen's kappa.
+      Second-review packet ready: processed/second_review_packet.csv
+      (163 non-identical pairs) — needs ONE human reviewer for Cohen's kappa.
   [ ] Fix synopsis wording: it says "extends the CompassIQ triage system" —
       TicketGuard is standalone; reword if needed.
   [ ] Run full 30-seed x 3-rate simulation for report numbers.
