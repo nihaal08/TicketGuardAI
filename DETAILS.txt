@@ -7,7 +7,7 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: shared _paths.py helper — simplified Cell 1 in all notebooks,
+Last update: shared _paths.py helper + verify_models.py (24/24 checks pass)
              fixed CSV path resolution, comment cleanup after renames
 
 --------------------------------------------------------------------------------
@@ -66,6 +66,8 @@ TicketGuard-AI/
 │   ├── _paths.py                        (shared DATA_DIR/PROC_DIR/ART_DIR resolver —
 │   │                                     every notebook's Cell 1 imports this;
 │   │                                     works from any working directory)
+│   ├── verify_models.py                 (24-check artifact test: loads every saved
+│   │                                     model, predicts on new inputs)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
