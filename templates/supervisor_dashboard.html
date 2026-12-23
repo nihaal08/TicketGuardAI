@@ -26,4 +26,17 @@
     {% else %}<tr><td colspan="5" class="empty">No batches yet.</td></tr>{% endfor %}
     </tbody></table></div>
 </div>
+
+<div class="card" style="margin-top:1rem"><div class="card-pad"><h2>Ticket overview</h2></div>
+  <div class="grid cols-3" style="padding:0 1rem 1rem">
+    {% for key, title in [('by_department','By department'),('by_priority','By priority'),('by_status','By status')] %}
+    <div><h3>{{ title }}</h3><div class="barchart">
+      {% set mx = (charts[key]|map(attribute='count')|list|max) or 1 %}
+      {% for item in charts[key] %}{% if item.count %}
+      <div class="bar-row"><span class="bar-label">{{ item.label }}</span><span class="bar-track"><span class="bar-fill {% if key == 'by_priority' %}prio-{{ item.label }}{% elif key == 'by_status' %}st-{{ item.label|replace(' ','-') }}{% endif %}" style="display:block;width:{{ (item.count / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ item.count }}</span></div>
+      {% endif %}{% endfor %}
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
 {% endblock %}

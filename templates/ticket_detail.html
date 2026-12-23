@@ -18,6 +18,17 @@
           {% if t.fraud_flag %}<span class="pill">security</span>{% endif %}
         </div>
       </div>
+      {% set steps = ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed'] %}
+      {% set order = {'Submitted': 0, 'Under Review': 1, 'In Progress': 2, 'Resolved': 3, 'Closed': 4} %}
+      {% set cur = 5 if t.status == 'Closed' else order.get(t.status, 0) %}
+      <div class="timeline">
+        {% for s in steps %}
+        <div class="tl-step {{ 'done' if loop.index0 < cur else ('current' if loop.index0 == cur else '') }}">
+          <div class="tl-dot"></div><div class="tl-label">{{ s }}</div>
+        </div>
+        {% if not loop.last %}<div class="tl-line {{ 'done' if loop.index0 < cur }}"></div>{% endif %}
+        {% endfor %}
+      </div>
       <p style="white-space:pre-wrap;line-height:1.55">{{ t.description }}</p>
       {% if t.assigned_agent_id %}<p class="small muted">Assigned to {{ t.agent_name or ('agent #' ~ t.assigned_agent_id) }}</p>{% endif %}
       {% if t.needs_supervisor %}<div class="alert warning">This ticket needs supervisor attention (unassigned overflow).</div>{% endif %}

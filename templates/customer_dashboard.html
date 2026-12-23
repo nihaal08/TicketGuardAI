@@ -7,6 +7,31 @@
   <div class="card stat"><div class="label">In progress</div><div class="value">{{ stats.in_progress }}</div></div>
   <div class="card stat"><div class="label">Duplicate flags</div><div class="value">{{ stats.duplicates }}</div></div>
 </div>
+{% if stats.total %}
+<div class="card card-pad" style="margin-bottom:1rem">
+  <h2>My ticket breakdown</h2>
+  <div class="stackbar">
+    {% for s, c in status_counts.items() %}{% if c %}<div class="st-{{ s|replace(' ','-') }}" style="width:{{ (c / stats.total * 100)|round(1) }}%" title="{{ s }}: {{ c }}"></div>{% endif %}{% endfor %}
+  </div>
+  <div class="stack-legend">
+    {% for s, c in status_counts.items() %}{% if c %}<span><i class="st-{{ s|replace(' ','-') }}" style="background:currentColor"></i>{{ s }} · {{ c }}</span>{% endif %}{% endfor %}
+  </div>
+  <div class="grid cols-2" style="margin-top:.9rem">
+    <div><h3>Status</h3><div class="barchart">
+      {% set mx = (status_counts.values()|list|max) or 1 %}
+      {% for s, c in status_counts.items() %}{% if c %}
+      <div class="bar-row"><span class="bar-label">{{ s }}</span><span class="bar-track"><span class="bar-fill st-{{ s|replace(' ','-') }}" style="display:block;width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
+      {% endif %}{% endfor %}
+    </div></div>
+    <div><h3>Priority</h3><div class="barchart">
+      {% set mx = (prio_counts.values()|list|max) or 1 %}
+      {% for p, c in prio_counts.items() %}{% if c %}
+      <div class="bar-row"><span class="bar-label">{{ p }}</span><span class="bar-track"><span class="bar-fill prio-{{ p }}" style="display:block;width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
+      {% endif %}{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endif %}
 <div class="card">
   <div class="card-pad" style="display:flex;justify-content:space-between;align-items:center">
     <h2>Recent tickets</h2><a class="btn primary" href="{{ url_for('create_ticket') }}">New ticket</a>

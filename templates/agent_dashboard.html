@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Agent Queue — TicketGuard{% endblock %}
 {% block content %}
-<div class="grid cols-3" style="margin-bottom:1rem">
+<div class="grid cols-4" style="margin-bottom:1rem">
   <div class="card stat"><div class="label">Assigned open</div><div class="value">{{ stats.assigned_open }}</div></div>
-  <div class="card stat"><div class="label">Assigned total</div><div class="value">{{ stats.assigned_total }}</div></div>
+  <div class="card stat"><div class="label">Workload</div><div class="value">{{ stats.assigned_open }} / {{ stats.capacity }}</div><div class="meter"><div style="width:{{ (stats.assigned_open / stats.capacity * 100)|round(1) }}%"></div></div></div>
   <div class="card stat"><div class="label">Claimable in dept</div><div class="value">{{ stats.claimable }}</div></div>
+  <div class="card stat"><div class="label">Assigned total</div><div class="value">{{ stats.assigned_total }}</div></div>
 </div>
 <div class="two">
   <div class="card"><div class="card-pad"><h2>Claimable in {{ g.user.department }}</h2></div>

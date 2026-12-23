@@ -27,6 +27,7 @@ app.config['DATABASE'] = DB_PATH
 
 OPEN_STATUSES = tuple(routing_service.open_statuses())
 PRIORITY_ORDER = {'Critical': 0, 'High': 1, 'Medium': 2, 'Low': 3}
+DEFAULT_AGENT_CAPACITY = 10
 
 
 # ---------------------------------------------------------------------------
@@ -59,11 +60,12 @@ def fetch_user(conn):
             return {'user_type': 'customer', 'id': r['id'], 'name': r['name'],
                     'email': r['email'], 'role': 'customer', 'department': None}
     elif session.get('user_type') == 'staff':
-        r = conn.execute('SELECT id,name,email,role,department,status FROM agents WHERE id=?',
+        r = conn.execute('SELECT id,name,email,role,department,max_open,status FROM agents WHERE id=?',
                          (session.get('user_id'),)).fetchone()
         if r:
             return {'user_type': 'staff', 'id': r['id'], 'name': r['name'],
-                    'email': r['email'], 'role': r['role'], 'department': r['department']}
+                    'email': r['email'], 'role': r['role'], 'department': r['department'],
+                    'max_open': r['max_open']}
     return None
 
 
@@ -319,7 +321,12 @@ def customer_dashboard():
         'resolved': sum(1 for t in tickets if t['status'] in ('Resolved', 'Closed')),
         'duplicates': conn.execute('SELECT COUNT(*) c FROM tickets WHERE custid=? AND duplicate_flag=1', (g.user['id'],)).fetchone()['c'],
     }
-    return render_template('customer_dashboard.html', tickets=tickets, stats=stats)
+    status_order = ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed']
+    prio_order = ['Critical', 'High', 'Medium', 'Low']
+    status_counts = {s: sum(1 for t in tickets if t['status'] == s) for s in status_order}
+    prio_counts = {p: sum(1 for t in tickets if t['priority'] == p) for p in prio_order}
+    return render_template('customer_dashboard.html', tickets=tickets, stats=stats,
+                           status_counts=status_counts, prio_counts=prio_counts)
 
 
 @app.route('/tickets/new', methods=['GET', 'POST'])
@@ -420,6 +427,7 @@ def agent_dashboard():
         'assigned_open': sum(1 for t in assigned if t['status'] in ('Submitted', 'Under Review', 'In Progress')),
         'assigned_total': len(assigned),
         'claimable': len(claimable),
+        'capacity': g.user['max_open'] if g.user['max_open'] else DEFAULT_AGENT_CAPACITY,
     }
     return render_template('agent_dashboard.html', assigned=sort_tickets(assigned),
                            claimable=sort_tickets(claimable), stats=stats)
@@ -494,7 +502,24 @@ def supervisor_dashboard():
     }
     budget = budget_row(conn)
     batches = conn.execute('SELECT * FROM routing_batches ORDER BY id DESC LIMIT 5').fetchall()
-    return render_template('supervisor_dashboard.html', stats=stats, budget=budget, batches=batches)
+
+    def grouped(sql, order=None):
+        rows = conn.execute(sql).fetchall()
+        d = {r[0]: r[1] for r in rows}
+        if order:
+            return [{'label': k, 'count': d.get(k, 0)} for k in order]
+        return [{'label': k, 'count': v} for k, v in sorted(d.items(), key=lambda kv: -kv[1])]
+
+    charts = {
+        'by_department': grouped('SELECT department, COUNT(*) FROM tickets GROUP BY department',
+                                 ['Technical', 'Billing', 'Account', 'General Inquiry', 'Fraud']),
+        'by_priority': grouped('SELECT priority, COUNT(*) FROM tickets GROUP BY priority',
+                               ['Critical', 'High', 'Medium', 'Low']),
+        'by_status': grouped("SELECT status, COUNT(*) FROM tickets GROUP BY status",
+                             ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed']),
+    }
+    return render_template('supervisor_dashboard.html', stats=stats, budget=budget, batches=batches,
+                           charts=charts)
 
 
 @app.route('/supervisor/tickets')
