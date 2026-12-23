@@ -116,12 +116,17 @@ TicketGuard-AI/
 Run order: duplicate -> bot -> category -> routing (any order; routing last is typical) (top-to-bottom each notebook).
 Test runner used during dev: ml_pipelines/run_notebook.py executes every cell
 (headless Agg backend) and reports ALL CELLS OK.
-Every notebook ends with a "Report visualisations" section (matplotlib):
-duplicate -> Jaccard dists / precision-by-band / confusion matrix;
-bot -> score dists + thresholds / ROC / threshold sweep / feature importance;
-category -> confusion matrix / per-class F1 / topic distribution;
-routing -> policy comparison grids (TTR, SLA, unassigned, TTA, imbalance)
-+ throughput ratio. Run in VS Code/Jupyter to see the plots inline.
+Every notebook has TWO visualisation sections (matplotlib):
+- EDA right after data loading (§1b/2b): duplicate -> topic dist, length
+  hist, length-by-topic boxplot; bot -> class counts, feature-mean z-score
+  heatmap; category -> topic dist, doc length, mean words/topic;
+  routing -> priority mix, resolution-time dist, monthly arrivals.
+- Report section at the end: duplicate -> Jaccard dists / precision-by-band
+  / confusion matrix; bot -> score dists + thresholds / ROC / threshold
+  sweep / feature importance; category -> confusion matrix / per-class F1 /
+  topic distribution; routing -> policy comparison grids (TTR, SLA,
+  unassigned, TTA, imbalance) + throughput ratio.
+Run in VS Code/Jupyter to see the plots inline.
 
 duplicate_detection.ipynb   (Module 1)
   - Pool: it_support_tickets.csv, 47,837 rows -> 0 exact dupes; demo caps at
