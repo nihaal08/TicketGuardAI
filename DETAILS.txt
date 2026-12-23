@@ -79,7 +79,7 @@ TicketGuard-AI/
 │   └── artifacts/                       (saved models + configs)
 ├── app.py                               (Flask demo app — routes, auth, AI wiring)
 ├── db.py                                (SQLite schema + seed; database/ is gitignored)
-├── verify_app.py                        (40-check web-app e2e test on a temp DB:
+├── verify_app.py                        (44-check web-app e2e test on a temp DB:
 │                                          all roles, pages, ticket flow, ML hooks)
 ├── services/                            (backend services)
 │   ├── duplicate_service.py             (DuplicateChecker: rule + ML hybrid)
@@ -236,7 +236,10 @@ priority_rules.py             (shared module — Flask services will import it)
     #   supervisor@ticketguard.local  (password: password123)
 
   Web app verification (temp DB — does not touch database/ticketguard.db):
-    python verify_app.py       # expect: RESULT: 40 passed, 0 failed
+    python verify_app.py       # expect: RESULT: 44 passed, 0 failed
+    # NOTE: seed data lives only in an EMPTY tickets table — to get the
+    # rich demo dataset (30+ tickets, review queues), delete
+    # database/ticketguard.db and restart app.py.
 
 Dependencies (installed in venv only — nothing in system Python):
   pulp==2.9.0 (PINNED — PuLP 4.x breaks API), datasketch, simpy==4.1.2,
@@ -275,6 +278,13 @@ Dependencies (installed in venv only — nothing in system Python):
       into ticket creation (Fraud deptid=5 routing).
   [x] Calibration CSV sanitised — Customer_Name/Email/Assigned_Agent dropped;
       duplicate_detection + routing_simulation re-run ALL CELLS OK.
+  [x] Website improvements (all 7): rich seed data (~30 tickets across all
+      depts/statuses + pending duplicate/bot-review rows), login page demo-
+      credential hints + submit-disable, staff ticket AI panel with
+      priority-reason callout + bot-score bar, supervisor batch-detail page
+      (/supervisor/routing/batch/<id>), customer-facing duplicate notice,
+      agent workload-fairness chart, /supervisor/report text download.
+      verify_app.py now 44 checks — all passing.
 
 --------------------------------------------------------------------------------
 8. KEY RESULTS SNAPSHOT (for report)

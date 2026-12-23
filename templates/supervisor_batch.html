@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Batch #{{ batch.id }} — TicketGuard{% endblock %}
+{% block content %}
+<div class="card card-pad" style="margin-bottom:1rem">
+  <h2>Routing batch #{{ batch.id }}</h2>
+  <div class="kv">
+    <b>Started</b><span>{{ batch.started_at }}</span>
+    <b>Finished</b><span>{{ batch.finished_at or '—' }}</span>
+    <b>Status</b><span>{{ batch.status }}</span>
+    <b>Objective</b><span>{{ '%.4f'|format(batch.objective) if batch.objective is not none else '—' }}</span>
+    <b>Assigned</b><span>{{ batch.assigned_count }}</span>
+    <b>Unassigned</b><span>{{ batch.unassigned_count }}</span>
+    <b>Greedy fallback</b><span>{{ 'yes' if batch.fallback_used else 'no' }}</span>
+  </div>
+  {% if batch.notes %}<p class="small muted" style="margin-top:.6rem">{{ batch.notes }}</p>{% endif %}
+  <p class="small muted" style="margin-top:.6rem">The ILP minimises weighted wait + priority delay subject to department skill and agent capacity. Lower objective = better balanced, faster assignment.</p>
+</div>
+
+<div class="card"><div class="card-pad"><h2>Assignments in this batch</h2></div>
+<table><thead><tr><th>Ticket</th><th>Subject</th><th>Dept</th><th>Priority</th><th>Status</th><th>Assigned agent</th></tr></thead><tbody>
+{% for r in rows %}
+<tr>
+  <td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=r.ticketno) }}">{{ r.ticketno }}</a></td>
+  <td class="small">{{ r.subject[:60] }}</td>
+  <td class="small">{{ r.department }}</td>
+  <td><span class="badge {{ r.priority }}">{{ r.priority }}</span></td>
+  <td class="small muted">{{ r.ticket_status }}</td>
+  <td class="small">{{ r.agent_name or '— (unassigned)' }}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">No assignment rows recorded for this batch.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

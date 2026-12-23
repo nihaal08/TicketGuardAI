@@ -32,6 +32,9 @@
       <p style="white-space:pre-wrap;line-height:1.55">{{ t.description }}</p>
       {% if t.assigned_agent_id %}<p class="small muted">Assigned to {{ t.agent_name or ('agent #' ~ t.assigned_agent_id) }}</p>{% endif %}
       {% if t.needs_supervisor %}<div class="alert warning">This ticket needs supervisor attention (unassigned overflow).</div>{% endif %}
+      {% if view_role == 'customer' and t.duplicate_flag %}
+      <div class="alert info">We found similar tickets already in the queue — our team will review them and merge if they describe the same issue. No action needed from you; you'll be updated as usual.</div>
+      {% endif %}
 
       {% if can_act %}
       <div class="actions">
@@ -71,11 +74,21 @@
       <div class="kv">
         <b>Topic</b><span>{{ t.category_topic or '—' }}</span>
         <b>Department</b><span>{{ t.department or '—' }} (deptid {{ t.deptid or '—' }})</span>
-        <b>Priority reason</b><span class="small">{{ t.priority_reason or '—' }}</span>
         <b>Fraud rule</b><span>{{ t.fraud_rule or 'clear' }}</span>
-        <b>Bot score</b><span>{% if ctx.bot_score %}{{ '%.3f'|format(ctx.bot_score.score) }} · {{ ctx.bot_score.review_status }}{% else %}—{% endif %}</span>
         {% if ctx.bot_review %}<b>Bot decision</b><span>{{ ctx.bot_review.decision or 'pending' }}</span>{% endif %}
       </div>
+      <h3 style="margin-top:1rem">Why this priority</h3>
+      <div class="alert info" style="margin:0">{{ t.priority_reason or 'Rule-based priority engine — default Medium (no urgency/failure keywords detected).' }}</div>
+      <h3 style="margin-top:1rem">Bot-risk score</h3>
+      {% if ctx.bot_score %}
+      <div class="scorebar"><div style="width:{{ (ctx.bot_score.score * 100)|round(1) }}%"></div></div>
+      <p class="small muted" style="margin:.3rem 0 0">
+        {{ '%.3f'|format(ctx.bot_score.score) }} · review status: {{ ctx.bot_score.review_status }}
+        {% if ctx.bot_review and ctx.bot_review.decision %} · human decision: {{ ctx.bot_review.decision }}{% endif %}
+        · thresholds: review ≥ 0.45, high-precision ≥ 0.60
+      </p>
+      {% else %}<p class="small muted">Not scored (bot features unavailable for this ticket).</p>{% endif %}
+      <p class="small muted" style="margin-top:.8rem">All AI outputs are advisory — a human approves every flag before action.</p>
     </div>
     {% endif %}
 

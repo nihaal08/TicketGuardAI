@@ -7,8 +7,8 @@ import sys
 import uuid
 from datetime import datetime
 
-from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
-                   request, session, url_for)
+from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
+                   render_template, request, session, url_for)
 from werkzeug.security import check_password_hash
 
 ROOT = Path(__file__).resolve().parent
@@ -518,8 +518,14 @@ def supervisor_dashboard():
         'by_status': grouped("SELECT status, COUNT(*) FROM tickets GROUP BY status",
                              ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed']),
     }
+    open_map = routing_service.open_map(conn)
+    workload = [{'label': r['name'], 'count': open_map.get(r['id'], 0),
+                 'capacity': r['max_open'] or DEFAULT_AGENT_CAPACITY}
+                for r in conn.execute(
+                    "SELECT id,name,max_open FROM agents WHERE role='agent' AND status='APPROVED' "
+                    "ORDER BY department,name").fetchall()]
     return render_template('supervisor_dashboard.html', stats=stats, budget=budget, batches=batches,
-                           charts=charts)
+                           charts=charts, workload=workload)
 
 
 @app.route('/supervisor/tickets')
@@ -633,6 +639,55 @@ def routing_run():
         flash(f"Routing batch not run: {result.get('reason')}", 'warning')
     refresh_dup_index()
     return redirect(url_for('supervisor_routing'))
+
+
+@app.route('/supervisor/routing/batch/<int:bid>')
+@staff_required('supervisor', 'admin')
+def supervisor_batch(bid):
+    conn = get_db()
+    batch = conn.execute('SELECT * FROM routing_batches WHERE id=?', (bid,)).fetchone()
+    if not batch:
+        abort(404)
+    rows = conn.execute(
+        "SELECT ta.*, t.ticketno, t.subject, t.priority, t.department, t.status ticket_status, "
+        "a.name agent_name FROM ticket_assignments ta "
+        "JOIN tickets t ON t.id = ta.ticket_id "
+        "LEFT JOIN agents a ON a.id = ta.agent_id "
+        "WHERE ta.batch_id=? ORDER BY ta.id", (bid,)).fetchall()
+    return render_template('supervisor_batch.html', batch=batch, rows=rows)
+
+
+@app.route('/supervisor/report')
+@staff_required('supervisor', 'admin')
+def supervisor_report():
+    conn = get_db()
+    lines = ['TicketGuard — operations report',
+             'Generated: ' + datetime.now().strftime('%Y-%m-%d %H:%M:%S'), '']
+
+    def section(title, sql, label='label'):
+        lines.append(title)
+        for r in conn.execute(sql).fetchall():
+            lines.append(f'  {r[label]:<28} {r["c"]}')
+        lines.append('')
+
+    section('Tickets by status', "SELECT status AS label, COUNT(*) c FROM tickets GROUP BY status")
+    section('Tickets by priority', "SELECT priority AS label, COUNT(*) c FROM tickets GROUP BY priority")
+    section('Tickets by department', "SELECT department AS label, COUNT(*) c FROM tickets GROUP BY department")
+    section('Review queues',
+            "SELECT 'pending duplicate candidates' AS label, COUNT(*) c FROM duplicate_candidates WHERE status='pending' "
+            "UNION ALL SELECT 'pending bot reviews', COUNT(*) FROM bot_reviews WHERE decision IS NULL")
+    b = conn.execute('SELECT COUNT(*) c, COALESCE(SUM(assigned_count),0) a, COALESCE(SUM(unassigned_count),0) u '
+                     'FROM routing_batches').fetchone()
+    lines += [f'Routing batches: {b["c"]} run | total assigned {b["a"]} | total unassigned {b["u"]}', '']
+    open_map = routing_service.open_map(conn)
+    lines.append('Agent workload (open / capacity):')
+    for r in conn.execute("SELECT id,name,max_open,department FROM agents WHERE role='agent' ORDER BY department,name").fetchall():
+        lines.append(f'  {r["name"]:<24} {r["department"] or "-":<18} {open_map.get(r["id"],0)}/{r["max_open"] or DEFAULT_AGENT_CAPACITY}')
+    lines.append('')
+    lines.append('Note: all AI outputs are advisory; humans approve duplicates, bot reviews and routing exceptions.')
+    text = '\n'.join(lines)
+    return Response(text, mimetype='text/plain',
+                    headers={'Content-Disposition': 'attachment; filename=ticketguard_report.txt'})
 
 
 @app.route('/supervisor/routing/assign', methods=['POST'])

@@ -196,6 +196,15 @@ def main():
     check('routing batch ran', batch is not None, f'status={r.status_code}')
     check('routing batch optimal/fallback recorded', batch and batch['status'] in ('Optimal', 'Fallback'))
 
+    # --- new pages: batch detail + report export --------------------------------
+    check('batch detail page', batch and client.get(f"/supervisor/routing/batch/{batch['id']}").status_code == 200)
+    check('batch detail 404 for bad id', client.get('/supervisor/routing/batch/999999').status_code == 404)
+    rep = client.get('/supervisor/report')
+    check('report download', rep.status_code == 200 and b'TicketGuard' in rep.data and
+          b'Agent workload' in rep.data, f'status={rep.status_code}')
+    check('supervisor dashboard has workload chart',
+          b'Agent workload fairness' in client.get('/supervisor/dashboard').data)
+
     staff_ai = client.get(f'/api/tickets/{dup_ticketno}/ai')
     ai = staff_ai.get_json() if staff_ai.status_code == 200 else {}
     check('staff ai endpoint', staff_ai.status_code == 200 and ai.get('department') and ai.get('priority'),
