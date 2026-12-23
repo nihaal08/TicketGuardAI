@@ -1,22 +1,30 @@
 {% extends "base.html" %}
 {% block title %}Agent Queue — TicketGuard{% endblock %}
 {% block content %}
-<div class="grid cols-4" style="margin-bottom:1rem">
-  <div class="card stat"><div class="label">Assigned open</div><div class="value">{{ stats.assigned_open }}</div></div>
-  <div class="card stat"><div class="label">Workload</div><div class="value">{{ stats.assigned_open }} / {{ stats.capacity }}</div><div class="meter"><div style="width:{{ (stats.assigned_open / stats.capacity * 100)|round(1) }}%"></div></div></div>
-  <div class="card stat"><div class="label">Claimable in dept</div><div class="value">{{ stats.claimable }}</div></div>
-  <div class="card stat"><div class="label">Assigned total</div><div class="value">{{ stats.assigned_total }}</div></div>
+<div class="section-title-row">
+  <div>
+    <h2 style="margin:0"><i class="bi bi-headset"></i> Agent queue</h2>
+    <p class="small muted" style="margin:.2rem 0 0">Department: <b>{{ g.user.department or '—' }}</b></p>
+  </div>
 </div>
+
+<div class="grid cols-4 mb-1">
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-inbox"></i></div><div class="label">Assigned open</div><div class="value">{{ stats.assigned_open }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-speedometer2"></i></div><div class="label">Workload</div><div class="value">{{ stats.assigned_open }} <small>/ {{ stats.capacity }}</small></div><div class="meter"><div style="width:{{ (stats.assigned_open / stats.capacity * 100)|round(1) }}%"></div></div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-hand-index"></i></div><div class="label">Claimable in dept</div><div class="value">{{ stats.claimable }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-journal-check"></i></div><div class="label">Assigned total</div><div class="value">{{ stats.assigned_total }}</div></div>
+</div>
+
 <div class="two">
-  <div class="card"><div class="card-pad"><h2>Claimable in {{ g.user.department }}</h2></div>
-    <table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+  <div class="card"><div class="card-head"><h2><i class="bi bi-inbox"></i> Claimable in {{ g.user.department }}</h2></div>
+    <div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
     {% for t in claimable %}<tr><td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td><td>{{ t.subject }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td><td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td></tr>
     {% else %}<tr><td colspan="4" class="empty">Nothing claimable.</td></tr>{% endfor %}
-    </tbody></table></div>
-  <div class="card"><div class="card-pad"><h2>Assigned to me</h2></div>
-    <table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+    </tbody></table></div></div>
+  <div class="card"><div class="card-head"><h2><i class="bi bi-person-check"></i> Assigned to me</h2></div>
+    <div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th></tr></thead><tbody>
     {% for t in assigned %}<tr><td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td><td>{{ t.subject }}</td><td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td><td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td></tr>
     {% else %}<tr><td colspan="4" class="empty">No assigned tickets.</td></tr>{% endfor %}
-    </tbody></table></div>
+    </tbody></table></div></div>
 </div>
 {% endblock %}

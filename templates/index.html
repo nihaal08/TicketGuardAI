@@ -1,39 +1,277 @@
-{% extends "base.html" %}
-{% block title %}TicketGuard — AI Ticket Operations{% endblock %}
-{% block content %}
-<section class="hero">
-  <div>
-    <span class="pill">MCA Final Project Demo</span>
-    <h1>Duplicate detection, bot screening and workload-aware routing.</h1>
-    <p>TicketGuard demonstrates three advisory AI modules over a live SQLite ticket workflow: find possible duplicates, score bot-like submission patterns, and assign waiting tickets with an ILP routing batch.</p>
-    <div class="actions">
-      <a class="btn primary" href="{{ url_for('register') }}">Create customer account</a>
-      <a class="btn ghost" href="{{ url_for('login') }}">Login</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TicketGuard — Duplicate Detection, Bot Screening & Workload-Aware Routing</title>
+<meta name="description" content="TicketGuard is an AI-assisted ticket operations platform: MinHash/LSH duplicate detection, GradientBoosting bot screening, and ILP workload-aware routing.">
+<script>
+  (function () {
+    var t = localStorage.getItem('tg_theme');
+    if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+</head>
+<body class="landing-body">
+
+<nav class="landing-nav">
+  <div class="landing-nav-inner">
+    <a href="{{ url_for('index') }}" class="navbar-brand">
+      <div class="navbar-brand-icon">T</div>
+      <span class="navbar-brand-name">Ticket<em>Guard</em></span>
+    </a>
+    <ul class="landing-nav-links">
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#workflow">Workflow</a></li>
+      <li><a href="#roles">Roles</a></li>
+    </ul>
+    <div class="landing-nav-cta">
+      {% if g.user %}
+        <a href="{% if g.user.user_type == 'customer' %}{{ url_for('customer_dashboard') }}{% elif g.user.role == 'agent' %}{{ url_for('agent_dashboard') }}{% else %}{{ url_for('supervisor_dashboard') }}{% endif %}" class="btn btn-accent btn-sm">Go to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm">Login</a>
+        <a href="{{ url_for('register') }}" class="btn btn-accent btn-sm">Get Started</a>
+      {% endif %}
     </div>
   </div>
-  <div class="card card-pad">
-    <h2>Demo logins</h2>
-    <div class="kv">
-      <b>Customer</b><span class="mono">customer@ticketguard.local / password123</span>
-      <b>Second customer</b><span class="mono">second.customer@ticketguard.local / password123</span>
-      <b>Agent</b><span class="mono">tech.agent@ticketguard.local / password123</span>
-      <b>Supervisor</b><span class="mono">supervisor@ticketguard.local / password123</span>
+</nav>
+
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow"><i class="bi bi-cpu"></i> AI-Assisted Ticket Operations</div>
+    <h1 class="hero-title">Clean queues.<br><span>Fair workloads.</span></h1>
+    <p class="hero-desc">
+      TicketGuard screens every incoming ticket for duplicates and bot-like submission
+      patterns, predicts category and priority, then routes waiting work to agents with
+      an Integer Linear Programming batch optimizer — while humans keep final say.
+    </p>
+    <div class="hero-cta">
+      {% if g.user %}
+        <a href="{% if g.user.user_type == 'customer' %}{{ url_for('customer_dashboard') }}{% elif g.user.role == 'agent' %}{{ url_for('agent_dashboard') }}{% else %}{{ url_for('supervisor_dashboard') }}{% endif %}" class="btn btn-accent btn-xl">
+          <i class="bi bi-arrow-right-circle"></i> Go to Dashboard
+        </a>
+      {% else %}
+        <a href="{{ url_for('register') }}" class="btn btn-accent btn-xl"><i class="bi bi-person-plus"></i> Get Started</a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline btn-xl"><i class="bi bi-box-arrow-in-right"></i> Login</a>
+      {% endif %}
     </div>
-    <p class="small muted" style="margin-top:.8rem">All AI outputs are advisory — humans still approve duplicates, bot reviews, and routing exceptions.</p>
   </div>
 </section>
 
-<div class="flow">
-  <span class="step">Customer submits</span><span class="arrow">→</span>
-  <span class="step">AI checks</span><span class="arrow">→</span>
-  <span class="step">Human review</span><span class="arrow">→</span>
-  <span class="step">ILP routing</span><span class="arrow">→</span>
-  <span class="step">Agent resolves</span>
-</div>
+<section class="landing-section landing-section-alt" id="how-it-works">
+  <div class="landing-section-inner">
+    <div class="landing-section-header">
+      <div class="section-eyebrow">Intelligence Pipeline</div>
+      <h2 class="section-heading">How TicketGuard Thinks</h2>
+      <p class="section-subheading">Every ticket passes through three advisory AI checks before a human approves the next step.</p>
+    </div>
+    <div class="grid-2col-responsive">
+      <div class="pipeline-landing">
+        <div class="pipeline-landing-step">
+          <div class="pipeline-landing-num">01</div>
+          <div class="pipeline-landing-info">
+            <h4>Duplicate check</h4>
+            <p>MinHash/LSH proposes similar tickets inside a 14-day window; a fast same-account rule catches instant re-submits. Humans approve or reject every proposal.</p>
+          </div>
+        </div>
+        <div class="pipeline-landing-step">
+          <div class="pipeline-landing-num">02</div>
+          <div class="pipeline-landing-info">
+            <h4>Bot screening</h4>
+            <p>A GradientBoosting model scores submission rate, timing gaps, account age and text reuse — flagging likely automated submissions for human review.</p>
+          </div>
+        </div>
+        <div class="pipeline-landing-step">
+          <div class="pipeline-landing-num">03</div>
+          <div class="pipeline-landing-info">
+            <h4>Category &amp; priority</h4>
+            <p>TF-IDF + LinearSVC predicts the topic; a rule engine assigns priority with an auditable reason string.</p>
+          </div>
+        </div>
+        <div class="pipeline-landing-step step-highlight">
+          <div class="pipeline-landing-num">04</div>
+          <div class="pipeline-landing-info">
+            <h4>ILP routing batch</h4>
+            <p>A PuLP integer program batches waiting tickets to agents by priority weight, department skill and capacity — with a greedy fallback if the solver fails.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="landing-preview-card">
+          <div class="landing-preview-header"><i class="bi bi-cpu"></i> Pipeline — Live Example</div>
+          <div class="landing-preview-body">
+            <div class="landing-preview-ticket">
+              <div class="landing-preview-label">Incoming Ticket</div>
+              <div class="landing-preview-subject">"VPN keeps disconnecting every 5 minutes during meetings"</div>
+            </div>
+            <div class="landing-preview-pipeline">
+              <div class="landing-preview-row"><span class="landing-preview-key">Duplicate check</span><span class="landing-preview-val">TG-1002 matched <span class="landing-preview-badge">pending review</span></span></div>
+              <div class="landing-preview-row"><span class="landing-preview-key">Bot risk score</span><span class="landing-preview-mono">0.18 · legit</span></div>
+              <div class="landing-preview-row"><span class="landing-preview-key">Predicted topic</span><span class="landing-preview-val">Access</span></div>
+              <div class="landing-preview-row"><span class="landing-preview-key">Priority</span><span class="badge Medium">Medium</span></div>
+              <div class="landing-preview-row"><span class="landing-preview-key">Routed to</span><span class="landing-preview-val">Account dept · next ILP batch</span></div>
+              <div class="landing-preview-row"><span class="landing-preview-key">Human gate</span><span class="landing-preview-accent">Supervisor approves before merge/route</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<div class="grid cols-3">
-  <div class="card card-pad"><h2>1 · Duplicate detection</h2><p class="muted small">MinHash/LSH + Jaccard/TF-IDF proposals inside a 14-day window, plus a fast same-account rule.</p></div>
-  <div class="card card-pad"><h2>2 · Bot screening</h2><p class="muted small">GradientBoosting risk score from submission rate, timing, account age and text reuse.</p></div>
-  <div class="card card-pad"><h2>3 · Workload-aware routing</h2><p class="muted small">PuLP ILP batch assignment by priority, department skill and agent capacity.</p></div>
-</div>
-{% endblock %}
+<section class="landing-section" id="features">
+  <div class="landing-section-inner">
+    <div class="landing-section-header">
+      <div class="section-eyebrow">Core Capabilities</div>
+      <h2 class="section-heading">Three Advisory AI Modules</h2>
+      <p class="section-subheading">TicketGuard never acts silently — every AI output is a proposal a human can inspect, approve, or override.</p>
+    </div>
+    <div class="capabilities-grid">
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-files"></i></div>
+        <h3 class="capability-title">Duplicate Detection</h3>
+        <p class="capability-desc">MinHash/LSH candidate generation verified by exact Jaccard and TF-IDF cosine similarity inside a 14-day window — plus a same-account fast rule.</p>
+      </div>
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-robot"></i></div>
+        <h3 class="capability-title">Bot Screening</h3>
+        <p class="capability-desc">GradientBoosting classifier over six behavioural features scores each submission; borderline cases enter a daily review budget queue.</p>
+      </div>
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-signpost-split"></i></div>
+        <h3 class="capability-title">Workload-Aware Routing</h3>
+        <p class="capability-desc">A PuLP ILP batches waiting tickets to agents minimizing weighted wait and priority delay, subject to department skill and capacity.</p>
+      </div>
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-diagram-2"></i></div>
+        <h3 class="capability-title">Category Prediction</h3>
+        <p class="capability-desc">TF-IDF + LinearSVC maps ticket text to one of eight IT-support topics, which drives department routing.</p>
+      </div>
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-flag"></i></div>
+        <h3 class="capability-title">Rule-Based Priority</h3>
+        <p class="capability-desc">Transparent keyword rules assign Low→Critical priority with a stored reason — fully auditable, no black box.</p>
+      </div>
+      <div class="capability-card">
+        <div class="capability-icon"><i class="bi bi-clock-history"></i></div>
+        <h3 class="capability-title">Simulation-Backed Design</h3>
+        <p class="capability-desc">The routing policy was validated in a 270-day SimPy experiment across three arrival rates before being wired into the app.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section landing-section-alt" id="workflow">
+  <div class="landing-section-inner">
+    <div class="landing-section-header">
+      <div class="section-eyebrow">End-to-End Workflow</div>
+      <h2 class="section-heading">From Submission to Resolution</h2>
+      <p class="section-subheading">The AI layer sits inside a complete, human-in-the-loop ticket lifecycle.</p>
+    </div>
+    <div class="workflow-steps">
+      <div class="workflow-step"><div class="workflow-num"><i class="bi bi-person"></i></div><div class="workflow-label">Customer</div></div>
+      <div class="workflow-step"><div class="workflow-num"><i class="bi bi-ticket-perforated"></i></div><div class="workflow-label">Ticket Created</div></div>
+      <div class="workflow-step step-highlight"><div class="workflow-num"><i class="bi bi-cpu"></i></div><div class="workflow-label">TicketGuard AI</div></div>
+      <div class="workflow-step"><div class="workflow-num"><i class="bi bi-person-badge"></i></div><div class="workflow-label">Human Review</div></div>
+      <div class="workflow-step"><div class="workflow-num"><i class="bi bi-signpost-split"></i></div><div class="workflow-label">ILP Routing</div></div>
+      <div class="workflow-step step-success"><div class="workflow-num"><i class="bi bi-check-circle"></i></div><div class="workflow-label">Resolution</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="landing-section" id="roles">
+  <div class="landing-section-inner">
+    <div class="landing-section-header">
+      <div class="section-eyebrow">User Roles</div>
+      <h2 class="section-heading">A Workspace for Every Role</h2>
+      <p class="section-subheading">Customers submit and track, agents work a routed queue, supervisors control every AI decision.</p>
+    </div>
+    <div class="roles-grid">
+      <div class="role-card">
+        <div class="role-card-header">
+          <div class="role-card-title"><i class="bi bi-person-circle"></i> Customer</div>
+          <p class="role-card-sub">Submit, track, and communicate</p>
+        </div>
+        <div class="role-card-body">
+          <ul class="role-feature-list">
+            <li>Create support tickets with live AI preview</li>
+            <li>Track status through a visual lifecycle timeline</li>
+            <li>See duplicate-review notices on flagged tickets</li>
+            <li>Reply in a threaded conversation view</li>
+          </ul>
+        </div>
+      </div>
+      <div class="role-card">
+        <div class="role-card-header">
+          <div class="role-card-title"><i class="bi bi-headset"></i> Agent</div>
+          <p class="role-card-sub">Work a routed, capacity-aware queue</p>
+        </div>
+        <div class="role-card-body">
+          <ul class="role-feature-list">
+            <li>Claim tickets from your department queue</li>
+            <li>See AI analysis: topic, priority reason, bot score</li>
+            <li>Track your open workload vs. capacity</li>
+            <li>Reply, resolve and close with full history</li>
+          </ul>
+        </div>
+      </div>
+      <div class="role-card">
+        <div class="role-card-header">
+          <div class="role-card-title"><i class="bi bi-shield-check"></i> Supervisor</div>
+          <p class="role-card-sub">Control every AI decision</p>
+        </div>
+        <div class="role-card-body">
+          <ul class="role-feature-list">
+            <li>Approve/reject duplicate proposals with scores</li>
+            <li>Review bot-flagged submissions within a daily budget</li>
+            <li>Run ILP routing batches and inspect every assignment</li>
+            <li>Monitor dashboards, workload fairness, and export reports</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="landing-section-inner">
+    <h2 class="cta-title">Explore the TicketGuard demo</h2>
+    <p class="cta-desc">A live Flask + SQLite workspace wired to the real ML pipelines — no mocks, every flag is computed on submission.</p>
+    <div class="cta-buttons">
+      {% if g.user %}
+        <a href="{% if g.user.user_type == 'customer' %}{{ url_for('customer_dashboard') }}{% elif g.user.role == 'agent' %}{{ url_for('agent_dashboard') }}{% else %}{{ url_for('supervisor_dashboard') }}{% endif %}" class="btn btn-accent btn-xl"><i class="bi bi-arrow-right-circle"></i> Go to Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('register') }}" class="btn btn-accent btn-xl"><i class="bi bi-person-plus"></i> Create Account</a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline btn-xl"><i class="bi bi-box-arrow-in-right"></i> Login</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<footer class="landing-footer">
+  <div class="landing-footer-inner">
+    <div>
+      <div class="footer-brand">TicketGuard</div>
+      <p class="footer-tagline">Duplicate detection · Bot screening · Workload-aware routing — MCA final project</p>
+    </div>
+    <ul class="footer-links">
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="{{ url_for('login') }}">Login</a></li>
+      <li><a href="{{ url_for('register') }}">Register</a></li>
+    </ul>
+    <p class="footer-copyright">&copy; {{ 2026 }} TicketGuard. All AI outputs are advisory — humans approve every decision.</p>
+  </div>
+</footer>
+
+</body>
+</html>

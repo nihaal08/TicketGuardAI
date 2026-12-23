@@ -89,7 +89,9 @@ TicketGuard-AI/
 │   ├── fraud_rule.py                    (Fraud & Security keyword rule)
 │   └── routing_service.py               (PuLP ILP batch + greedy fallback)
 ├── templates/                           (Jinja HTML pages: customer/agent/supervisor)
-├── static/                              (vanilla CSS/JS — original TicketGuard theme)
+├── static/                              (css/variables+style+components+auth —
+│                                          CompassIQ-style teal/amber theme,
+│                                          dark/light toggle; js/app.js)
 └── venv/                                (Python 3.11 virtualenv — NOT in git)
 
 --------------------------------------------------------------------------------
@@ -285,6 +287,11 @@ Dependencies (installed in venv only — nothing in system Python):
       (/supervisor/routing/batch/<id>), customer-facing duplicate notice,
       agent workload-fairness chart, /supervisor/report text download.
       verify_app.py now 44 checks — all passing.
+  [x] Frontend reskin (CompassIQ-style, own palette): full landing page
+      (hero/pipeline/capabilities/workflow/roles), split-screen auth with
+      demo-accounts modal (1-click fill), avatar navbar + logout modal +
+      mobile drawer, modal flash messages, Bootstrap Icons + Inter font.
+      Deep-teal/amber theme with dark/light toggle (localStorage).
 
 --------------------------------------------------------------------------------
 8. KEY RESULTS SNAPSHOT (for report)

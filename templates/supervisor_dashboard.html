@@ -1,53 +1,64 @@
 {% extends "base.html" %}
 {% block title %}Supervisor Dashboard — TicketGuard{% endblock %}
 {% block content %}
-<div class="grid cols-4" style="margin-bottom:1rem">
-  <div class="card stat"><div class="label">Waiting routing</div><div class="value">{{ stats.waiting }}</div></div>
-  <div class="card stat"><div class="label">Supervisor queue</div><div class="value">{{ stats.unassigned }}</div></div>
-  <div class="card stat"><div class="label">Pending duplicates</div><div class="value">{{ stats.pending_duplicates }}</div></div>
-  <div class="card stat"><div class="label">Pending bot reviews</div><div class="value">{{ stats.pending_bot }}</div></div>
-</div>
-<div class="grid cols-2">
-  <div class="card card-pad">
-    <h2>Operations</h2>
-    <div class="actions">
-      <a class="btn primary" href="{{ url_for('supervisor_duplicates') }}">Review duplicates</a>
-      <a class="btn ghost" href="{{ url_for('supervisor_bot_reviews') }}">Bot reviews</a>
-      <a class="btn ghost" href="{{ url_for('supervisor_routing') }}">Routing batches</a>
-      <a class="btn ghost" href="{{ url_for('supervisor_tickets') }}">All tickets</a>
-      <a class="btn ghost" href="{{ url_for('supervisor_report') }}">Download report</a>
-    </div>
-    <h3 style="margin-top:1rem">Today’s bot-review budget</h3>
-    <div class="scorebar"><div style="width:{{ (budget.used_n / budget.limit_n * 100)|round(1) }}%"></div></div>
-    <p class="small muted">{{ budget.used_n }} / {{ budget.limit_n }} used</p>
+<div class="section-title-row">
+  <div>
+    <h2 style="margin:0"><i class="bi bi-shield-check"></i> Supervisor dashboard</h2>
+    <p class="small muted" style="margin:.2rem 0 0">AI review queues, routing batches and system overview.</p>
   </div>
-  <div class="card"><div class="card-pad"><h2>Recent routing batches</h2></div>
-    <table><thead><tr><th>Batch</th><th>Status</th><th>Assigned</th><th>Unassigned</th><th>Fallback</th></tr></thead><tbody>
-    {% for b in batches %}<tr><td class="mono"><a href="{{ url_for('supervisor_batch', bid=b.id) }}">#{{ b.id }}</a></td><td>{{ b.status }}</td><td>{{ b.assigned_count }}</td><td>{{ b.unassigned_count }}</td><td>{{ 'yes' if b.fallback_used else 'no' }}</td></tr>
-    {% else %}<tr><td colspan="5" class="empty">No batches yet.</td></tr>{% endfor %}
-    </tbody></table></div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_report') }}"><i class="bi bi-download"></i> Download report</a>
 </div>
 
-<div class="card" style="margin-top:1rem"><div class="card-pad"><h2>Ticket overview</h2></div>
-  <div class="grid cols-3" style="padding:0 1rem 1rem">
+<div class="grid cols-4 mb-1">
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-hourglass"></i></div><div class="label">Waiting routing</div><div class="value">{{ stats.waiting }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-exclamation-diamond"></i></div><div class="label">Supervisor queue</div><div class="value">{{ stats.unassigned }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-files"></i></div><div class="label">Pending duplicates</div><div class="value">{{ stats.pending_duplicates }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-robot"></i></div><div class="label">Pending bot reviews</div><div class="value">{{ stats.pending_bot }}</div></div>
+</div>
+
+<div class="two mb-1">
+  <div class="card card-pad">
+    <h2><i class="bi bi-grid"></i> Operations</h2>
+    <div class="actions" style="margin-top:0">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('supervisor_duplicates') }}"><i class="bi bi-files"></i> Review duplicates</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_bot_reviews') }}"><i class="bi bi-robot"></i> Bot reviews</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_routing') }}"><i class="bi bi-signpost-split"></i> Routing batches</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_tickets') }}"><i class="bi bi-ticket-perforated"></i> All tickets</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_report') }}"><i class="bi bi-download"></i> Report</a>
+    </div>
+    <h3 style="margin-top:1.2rem"><i class="bi bi-speedometer"></i> Today's bot-review budget</h3>
+    <div class="scorebar"><div style="width:{{ (budget.used_n / budget.limit_n * 100)|round(1) }}%"></div></div>
+    <p class="small muted" style="margin:.4rem 0 0">{{ budget.used_n }} / {{ budget.limit_n }} used</p>
+  </div>
+  <div class="card"><div class="card-head"><h2><i class="bi bi-clock-history"></i> Recent routing batches</h2></div>
+    <div class="table-wrap"><table><thead><tr><th>Batch</th><th>Status</th><th>Assigned</th><th>Unassigned</th><th>Fallback</th></tr></thead><tbody>
+    {% for b in batches %}<tr><td class="mono"><a href="{{ url_for('supervisor_batch', bid=b.id) }}">#{{ b.id }}</a></td><td><span class="badge medium">{{ b.status }}</span></td><td>{{ b.assigned_count }}</td><td>{{ b.unassigned_count }}</td><td>{{ 'yes' if b.fallback_used else 'no' }}</td></tr>
+    {% else %}<tr><td colspan="5" class="empty">No batches yet.</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+
+<div class="card card-pad mb-1">
+  <h2><i class="bi bi-bar-chart"></i> Ticket overview</h2>
+  <div class="grid cols-3">
     {% for key, title in [('by_department','By department'),('by_priority','By priority'),('by_status','By status')] %}
     <div><h3>{{ title }}</h3><div class="barchart">
       {% set mx = (charts[key]|map(attribute='count')|list|max) or 1 %}
       {% for item in charts[key] %}{% if item.count %}
-      <div class="bar-row"><span class="bar-label">{{ item.label }}</span><span class="bar-track"><span class="bar-fill {% if key == 'by_priority' %}prio-{{ item.label }}{% elif key == 'by_status' %}st-{{ item.label|replace(' ','-') }}{% endif %}" style="display:block;width:{{ (item.count / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ item.count }}</span></div>
+      <div class="bar-row"><span class="bar-label">{{ item.label }}</span><span class="bar-track"><span class="bar-fill {% if key == 'by_priority' %}prio-{{ item.label }}{% elif key == 'by_status' %}st-{{ item.label|replace(' ','-') }}{% endif %}" style="width:{{ (item.count / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ item.count }}</span></div>
       {% endif %}{% endfor %}
     </div></div>
     {% endfor %}
   </div>
 </div>
 
-<div class="card" style="margin-top:1rem"><div class="card-pad"><h2>Agent workload fairness</h2>
-  <p class="small muted" style="margin:.2rem 0 .8rem">Open tickets per agent vs. capacity — the ILP prefers agents with headroom, so bars should stay balanced.</p></div>
-  <div class="barchart" style="padding:0 1rem 1rem">
+<div class="card card-pad">
+  <h2><i class="bi bi-people"></i> Agent workload fairness</h2>
+  <p class="small muted" style="margin:.2rem 0 .8rem">Open tickets per agent vs. capacity — the ILP prefers agents with headroom, so bars should stay balanced.</p>
+  <div class="barchart">
     {% set mx = (workload|map(attribute='count')|list|max) or 1 %}
     {% for w in workload %}
     <div class="bar-row"><span class="bar-label" style="min-width:170px">{{ w.label }}</span>
-      <span class="bar-track"><span class="bar-fill" style="display:block;width:{{ (w.count / mx * 100)|round(1) }}%"></span></span>
+      <span class="bar-track"><span class="bar-fill" style="width:{{ (w.count / mx * 100)|round(1) }}%"></span></span>
       <span class="bar-val">{{ w.count }}/{{ w.capacity }}</span></div>
     {% endfor %}
   </div>

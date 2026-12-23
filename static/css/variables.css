@@ -1,0 +1,168 @@
+/* ============================================================
+   TicketGuard — Design System Variables
+   Deep Teal + Warm Amber theme (dark default, light toggle)
+   ============================================================ */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+
+  /* Spacing */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition: 150ms ease;
+  --transition-md: 250ms ease;
+
+  /* Status hues (shared) */
+  --c-submitted: #38BDF8;
+  --c-under-review: #A78BFA;
+  --c-in-progress: #FBBF24;
+  --c-resolved: #34D399;
+  --c-closed: #94A3B8;
+
+  /* Priority hues (shared) */
+  --c-critical: #F87171;
+  --c-high: #FB923C;
+  --c-medium: #FBBF24;
+  --c-low: #4ADE80;
+}
+
+/* ---------------- DARK (default) ---------------- */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --primary: #0E3B34;
+  --primary-light: #155047;
+  --primary-dark: #092A25;
+  --accent: #F2B33D;
+  --accent-light: #F8CD6B;
+  --accent-dark: #D99A1F;
+
+  --bg-page: #0A1A17;
+  --bg-surface: #10231F;
+  --bg-subtle: #163029;
+  --bg-muted: #1C3A33;
+  --bg-input: #0D201C;
+
+  --text-primary: #F0F5F2;
+  --text-secondary: #B9C8C2;
+  --text-muted: #7E948D;
+  --text-light: #FAFBFA;
+
+  --border: rgba(242, 179, 61, 0.16);
+  --border-strong: rgba(242, 179, 61, 0.32);
+  --border-subtle: rgba(242, 179, 61, 0.08);
+
+  --success: #34D399;
+  --success-bg: rgba(52, 211, 153, 0.12);
+  --success-border: rgba(52, 211, 153, 0.35);
+  --warning: #FBBF24;
+  --warning-bg: rgba(251, 191, 36, 0.12);
+  --warning-border: rgba(251, 191, 36, 0.35);
+  --danger: #F87171;
+  --danger-bg: rgba(248, 113, 113, 0.12);
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --info: #38BDF8;
+  --info-bg: rgba(56, 189, 248, 0.12);
+  --info-border: rgba(56, 189, 248, 0.35);
+
+  --priority-critical-bg: rgba(248, 113, 113, 0.16);
+  --priority-high-bg: rgba(251, 146, 60, 0.16);
+  --priority-medium-bg: rgba(251, 191, 36, 0.16);
+  --priority-low-bg: rgba(74, 222, 128, 0.16);
+
+  --navbar-bg: #081411;
+  --navbar-text: rgba(240, 245, 242, 0.82);
+  --navbar-text-active: #F0F5F2;
+  --navbar-accent: #F2B33D;
+  --navbar-border: rgba(242, 179, 61, 0.12);
+  --navbar-height: 60px;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.6);
+  --shadow-glow: 0 0 0 1px rgba(242, 179, 61, 0.15), 0 8px 30px rgba(0, 0, 0, 0.45);
+
+  /* component surfaces */
+  --track-bg: rgba(242, 179, 61, 0.10);
+  --chip-bg: rgba(242, 179, 61, 0.10);
+  --row-alt: rgba(255, 255, 255, 0.02);
+  --row-hover: rgba(242, 179, 61, 0.06);
+}
+
+/* ---------------- LIGHT ---------------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --primary: #0E5F56;
+  --primary-light: #12806F;
+  --primary-dark: #0A4A43;
+  --accent: #D9930D;
+  --accent-light: #E5AC3A;
+  --accent-dark: #B97E0A;
+
+  --bg-page: #F2F5F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F7F9F8;
+  --bg-muted: #EDF1EF;
+  --bg-input: #FFFFFF;
+
+  --text-primary: #14201D;
+  --text-secondary: #3D4F4A;
+  --text-muted: #6B7F79;
+  --text-light: #FFFFFF;
+
+  --border: #E0E7E4;
+  --border-strong: #C9D4D0;
+  --border-subtle: #EBF0EE;
+
+  --success: #059669;
+  --success-bg: #ECFDF5;
+  --success-border: #A7F3D0;
+  --warning: #B45309;
+  --warning-bg: #FFFBEB;
+  --warning-border: #FDE68A;
+  --danger: #DC2626;
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --info: #0369A1;
+  --info-bg: #EFF6FF;
+  --info-border: #BFDBFE;
+
+  --priority-critical-bg: #FEE2E2;
+  --priority-high-bg: #FFEDD5;
+  --priority-medium-bg: #FEF3C7;
+  --priority-low-bg: #DCFCE7;
+
+  --navbar-bg: #FFFFFF;
+  --navbar-text: #3D4F4A;
+  --navbar-text-active: #0E5F56;
+  --navbar-accent: #D9930D;
+  --navbar-border: #E0E7E4;
+  --navbar-height: 60px;
+
+  --shadow-sm: 0 1px 3px rgba(16, 40, 34, 0.08);
+  --shadow-md: 0 4px 14px rgba(16, 40, 34, 0.10);
+  --shadow-lg: 0 8px 28px rgba(16, 40, 34, 0.14);
+  --shadow-glow: 0 0 0 1px rgba(217, 147, 13, 0.18), 0 8px 30px rgba(16, 40, 34, 0.12);
+
+  /* component surfaces */
+  --track-bg: #EEF1F0;
+  --chip-bg: #F1F4F3;
+  --row-alt: #FAFBFA;
+  --row-hover: #F0F7F5;
+}

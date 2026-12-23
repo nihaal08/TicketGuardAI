@@ -4,51 +4,151 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{% block title %}TicketGuard{% endblock %}</title>
+<meta name="description" content="TicketGuard — duplicate detection, bot screening and workload-aware routing for support tickets.">
+<script>
+  // Apply saved/system theme before paint to avoid flash
+  (function () {
+    var t = localStorage.getItem('tg_theme');
+    if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+{% block head %}{% endblock %}
 </head>
 <body>
-<nav class="topnav">
-  <div class="nav-inner">
-    <a class="brand" href="{{ url_for('index') }}">Ticket<span>Guard</span></a>
-    <div class="nav-links">
-      {% if g.user %}
-        {% if g.user.user_type == 'customer' %}
-          <a href="{{ url_for('customer_dashboard') }}">Dashboard</a>
-          <a href="{{ url_for('create_ticket') }}">New Ticket</a>
-          <a href="{{ url_for('my_tickets') }}">My Tickets</a>
-        {% elif g.user.role == 'agent' %}
-          <a href="{{ url_for('agent_dashboard') }}">Queue</a>
-        {% else %}
-          <a href="{{ url_for('supervisor_dashboard') }}">Supervisor</a>
-          <a href="{{ url_for('supervisor_duplicates') }}">Duplicates</a>
-          <a href="{{ url_for('supervisor_bot_reviews') }}">Bot Reviews</a>
-          <a href="{{ url_for('supervisor_routing') }}">Routing</a>
-          <a href="{{ url_for('supervisor_tickets') }}">Tickets</a>
-        {% endif %}
-        <span class="nav-user">{{ g.user.name }} · {{ g.user.role }}</span>
-        <a class="btn ghost" href="{{ url_for('logout') }}">Logout</a>
+
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <div class="navbar-inner">
+    <a href="{{ url_for('index') }}" class="navbar-brand">
+      <div class="navbar-brand-icon">T</div>
+      <span class="navbar-brand-name">Ticket<em>Guard</em></span>
+    </a>
+
+    {% if g.user %}
+    <ul class="navbar-nav" id="mainNav">
+      {% if g.user.user_type == 'customer' %}
+        <li class="nav-item"><a href="{{ url_for('customer_dashboard') }}" class="nav-link {% if request.endpoint == 'customer_dashboard' %}active{% endif %}"><i class="bi bi-grid"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="{{ url_for('create_ticket') }}" class="nav-link {% if request.endpoint == 'create_ticket' %}active{% endif %}"><i class="bi bi-plus-circle"></i> New Ticket</a></li>
+        <li class="nav-item"><a href="{{ url_for('my_tickets') }}" class="nav-link {% if request.endpoint == 'my_tickets' %}active{% endif %}"><i class="bi bi-ticket-perforated"></i> My Tickets</a></li>
+      {% elif g.user.role == 'agent' %}
+        <li class="nav-item"><a href="{{ url_for('agent_dashboard') }}" class="nav-link {% if request.endpoint == 'agent_dashboard' %}active{% endif %}"><i class="bi bi-grid"></i> Queue</a></li>
       {% else %}
-        <a href="{{ url_for('login') }}">Login</a>
-        <a class="btn primary" href="{{ url_for('register') }}">Register</a>
+        <li class="nav-item"><a href="{{ url_for('supervisor_dashboard') }}" class="nav-link {% if request.endpoint == 'supervisor_dashboard' %}active{% endif %}"><i class="bi bi-grid"></i> Dashboard</a></li>
+        <li class="nav-item"><a href="{{ url_for('supervisor_duplicates') }}" class="nav-link {% if request.endpoint == 'supervisor_duplicates' %}active{% endif %}"><i class="bi bi-files"></i> Duplicates</a></li>
+        <li class="nav-item"><a href="{{ url_for('supervisor_bot_reviews') }}" class="nav-link {% if request.endpoint == 'supervisor_bot_reviews' %}active{% endif %}"><i class="bi bi-robot"></i> Bot Reviews</a></li>
+        <li class="nav-item"><a href="{{ url_for('supervisor_routing') }}" class="nav-link {% if request.endpoint == 'supervisor_routing' or request.endpoint == 'supervisor_batch' %}active{% endif %}"><i class="bi bi-signpost-split"></i> Routing</a></li>
+        <li class="nav-item"><a href="{{ url_for('supervisor_tickets') }}" class="nav-link {% if request.endpoint == 'supervisor_tickets' %}active{% endif %}"><i class="bi bi-ticket-perforated"></i> Tickets</a></li>
+      {% endif %}
+      <li class="nav-item nav-item-mobile-user">
+        <div class="navbar-mobile-user-card">
+          <div class="navbar-user">
+            <div class="navbar-avatar">{{ (g.user.name or 'U')[0] | upper }}</div>
+            <div>
+              <div class="navbar-user-name">{{ g.user.name }}</div>
+              <div class="navbar-user-role">{{ g.user.role | title }}{% if g.user.department %} · {{ g.user.department }}{% endif %}</div>
+            </div>
+          </div>
+          <button type="button" class="btn-nav-logout mobile-logout" onclick="showLogoutModal()"><i class="bi bi-box-arrow-right"></i><span>Logout</span></button>
+        </div>
+      </li>
+    </ul>
+    {% endif %}
+
+    <div class="navbar-right">
+      <button class="btn-theme" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark/light theme" title="Toggle theme">
+        <i class="bi bi-moon-stars" id="themeIcon"></i>
+      </button>
+      {% if g.user %}
+      <div class="navbar-user navbar-user-info">
+        <div class="navbar-avatar">{{ (g.user.name or 'U')[0] | upper }}</div>
+        <div>
+          <div class="navbar-user-name">{{ g.user.name }}</div>
+          <div class="navbar-user-role">{{ g.user.role | title }}{% if g.user.department %} · {{ g.user.department }}{% endif %}</div>
+        </div>
+      </div>
+      <button class="btn-nav-logout" onclick="showLogoutModal()"><i class="bi bi-box-arrow-right"></i><span>Logout</span></button>
+      <button class="navbar-toggle" id="navToggle" onclick="toggleNav()" aria-label="Toggle navigation" aria-expanded="false">
+        <i class="bi bi-list" style="font-size:1.25rem;"></i>
+      </button>
       {% endif %}
     </div>
   </div>
 </nav>
 
-<main class="page">
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="flash-stack">
-        {% for category, message in messages %}
-          <div class="alert {{ category }}">{{ message }}</div>
-        {% endfor %}
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert-modal-backdrop show">
+        <div class="alert-modal-box">
+          <button type="button" class="modal-close-btn" onclick="closeFlashModal(this)" aria-label="Close dialog"><i class="bi bi-x-lg"></i></button>
+          <h3 class="alert-modal-title">
+            {% if category == 'danger' %}<i class="bi bi-shield-x" style="color:var(--danger);"></i> Error
+            {% elif category == 'success' %}<i class="bi bi-check2-circle" style="color:var(--success);"></i> Success
+            {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle" style="color:var(--warning);"></i> Notice
+            {% else %}<i class="bi bi-info-circle" style="color:var(--info);"></i> Information{% endif %}
+          </h3>
+          <p class="alert-modal-message">{{ message }}</p>
+          <div class="alert-modal-buttons">
+            <button type="button" class="btn btn-primary btn-sm" onclick="closeFlashModal(this)">OK</button>
+          </div>
+        </div>
       </div>
-    {% endif %}
-  {% endwith %}
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<main class="page">
   {% block content %}{% endblock %}
 </main>
-<footer class="footer"><b>TicketGuard</b> — MCA final project demo · Duplicate detection · Bot screening · Workload-aware routing · All AI outputs are advisory</footer>
+
+<div class="alert-modal-backdrop" id="logoutModal">
+  <div class="alert-modal-box">
+    <button type="button" class="modal-close-btn" onclick="closeLogoutModal()" aria-label="Close dialog"><i class="bi bi-x-lg"></i></button>
+    <h3 class="alert-modal-title"><i class="bi bi-box-arrow-right" style="color:var(--accent);"></i> Confirm Logout</h3>
+    <p class="alert-modal-message">Are you sure you want to end your current session?</p>
+    <div class="alert-modal-buttons">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeLogoutModal()">Cancel</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="confirmLogout()">Logout</button>
+    </div>
+  </div>
+</div>
+
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+<script>
+function toggleNav() {
+  var nav = document.getElementById('mainNav');
+  var btn = document.getElementById('navToggle');
+  if (!nav) return;
+  nav.classList.toggle('open');
+  var isOpen = nav.classList.contains('open');
+  if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+}
+document.addEventListener('click', function (e) {
+  var nav = document.getElementById('mainNav');
+  var toggle = document.getElementById('navToggle');
+  if (nav && nav.classList.contains('open') && toggle && !nav.contains(e.target) && !toggle.contains(e.target)) toggleNav();
+});
+function closeFlashModal(btn) {
+  var b = btn.closest('.alert-modal-backdrop');
+  if (b) { b.classList.remove('show'); setTimeout(function(){ b.remove(); }, 200); }
+}
+function showLogoutModal() { var m = document.getElementById('logoutModal'); if (m) m.classList.add('show'); }
+function closeLogoutModal() { var m = document.getElementById('logoutModal'); if (m) m.classList.remove('show'); }
+function confirmLogout() { window.location.href = "{{ url_for('logout') }}"; }
+document.querySelectorAll('.alert-modal-backdrop.show').forEach(function (b) {
+  if (b.querySelector('.bi-check2-circle')) {
+    setTimeout(function () { b.classList.remove('show'); setTimeout(function(){ b.remove(); }, 200); }, 4000);
+  }
+});
+window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

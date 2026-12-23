@@ -1,16 +1,36 @@
 {% extends "base.html" %}
 {% block title %}New Ticket — TicketGuard{% endblock %}
 {% block content %}
-<div class="card card-pad" style="max-width:860px;margin:0 auto">
-  <h2>Submit a support ticket</h2>
-  <p class="muted small">TicketGuard runs duplicate detection, category/priority prediction, fraud keyword screening and bot-risk scoring automatically. Everything is advisory.</p>
-  <form class="form" method="post">
-    <div class="field"><label>Subject</label><input id="subject" name="subject" required maxlength="200" placeholder="Brief summary"></div>
-    <div class="field"><label>Description</label><textarea id="description" name="description" required placeholder="What happened? Include error messages and steps."></textarea></div>
-    <button class="btn primary" type="submit">Submit ticket</button>
-  </form>
+<div class="section-title-row">
+  <div>
+    <h2 style="margin:0"><i class="bi bi-plus-circle"></i> Submit a support ticket</h2>
+    <p class="small muted" style="margin:.2rem 0 0">TicketGuard runs duplicate detection, category/priority prediction, fraud keyword screening and bot-risk scoring automatically. Everything is advisory.</p>
+  </div>
 </div>
-<div class="card card-pad" style="max-width:860px;margin:1rem auto"><h2>Live AI preview</h2><div id="aiPreview"></div></div>
+
+<div class="grid-2col-responsive">
+  <div class="card card-pad">
+    <form class="form" method="post">
+      <div class="field">
+        <label for="subject">Subject</label>
+        <input id="subject" name="subject" required maxlength="200" placeholder="Brief summary">
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" required placeholder="What happened? Include error messages and steps."></textarea>
+        <div class="hint">The AI preview on the right updates as you type.</div>
+      </div>
+      <button class="btn btn-accent" type="submit"><i class="bi bi-send"></i> Submit ticket</button>
+    </form>
+  </div>
+
+  <div class="card card-pad">
+    <h2><i class="bi bi-cpu"></i> Live AI preview</h2>
+    <div id="aiPreview">
+      <div class="empty" style="padding:2rem 0"><i class="bi bi-hourglass" style="font-size:1.5rem;display:block;margin-bottom:.4rem"></i>Start typing to see category, priority and checks.</div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 {% block scripts %}
 <script>

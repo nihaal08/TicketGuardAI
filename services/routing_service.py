@@ -107,8 +107,11 @@ def solve_batch(tickets, agents, open_counts, time_limit=10):
             continue
         prob += pulp.lpSum(pairs) <= agents_by_id[a]['max_open'] - _open_count(a, open_counts)
 
-    status_code = prob.solve(pulp.PULP_CBC_CMD(msg=0, timeLimit=time_limit))
-    status_name = pulp.LpStatus[status_code]
+    try:
+        status_code = prob.solve(pulp.PULP_CBC_CMD(msg=0, timeLimit=time_limit))
+        status_name = pulp.LpStatus[status_code]
+    except Exception:
+        status_name = 'SolverError'
     if status_name != 'Optimal':
         return greedy_least_loaded(tickets, agents, open_counts, solver_status=status_name)
 

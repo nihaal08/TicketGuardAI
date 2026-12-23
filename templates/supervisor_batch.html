@@ -1,23 +1,26 @@
 {% extends "base.html" %}
 {% block title %}Batch #{{ batch.id }} — TicketGuard{% endblock %}
 {% block content %}
-<div class="card card-pad" style="margin-bottom:1rem">
-  <h2>Routing batch #{{ batch.id }}</h2>
-  <div class="kv">
+<div class="card card-pad mb-1">
+  <div class="section-title-row" style="margin-bottom:0">
+    <h2 style="margin:0"><i class="bi bi-signpost-split"></i> Routing batch #{{ batch.id }}</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_routing') }}"><i class="bi bi-arrow-left"></i> Back to routing</a>
+  </div>
+  <div class="kv" style="margin-top:1rem">
     <b>Started</b><span>{{ batch.started_at }}</span>
     <b>Finished</b><span>{{ batch.finished_at or '—' }}</span>
-    <b>Status</b><span>{{ batch.status }}</span>
+    <b>Status</b><span><span class="badge medium">{{ batch.status }}</span></span>
     <b>Objective</b><span>{{ '%.4f'|format(batch.objective) if batch.objective is not none else '—' }}</span>
     <b>Assigned</b><span>{{ batch.assigned_count }}</span>
     <b>Unassigned</b><span>{{ batch.unassigned_count }}</span>
     <b>Greedy fallback</b><span>{{ 'yes' if batch.fallback_used else 'no' }}</span>
   </div>
   {% if batch.notes %}<p class="small muted" style="margin-top:.6rem">{{ batch.notes }}</p>{% endif %}
-  <p class="small muted" style="margin-top:.6rem">The ILP minimises weighted wait + priority delay subject to department skill and agent capacity. Lower objective = better balanced, faster assignment.</p>
+  <p class="small muted" style="margin-top:.6rem"><i class="bi bi-info-circle"></i> The ILP minimises weighted wait + priority delay subject to department skill and agent capacity. Lower objective = better balanced, faster assignment.</p>
 </div>
 
-<div class="card"><div class="card-pad"><h2>Assignments in this batch</h2></div>
-<table><thead><tr><th>Ticket</th><th>Subject</th><th>Dept</th><th>Priority</th><th>Status</th><th>Assigned agent</th></tr></thead><tbody>
+<div class="card"><div class="card-head"><h2><i class="bi bi-diagram-3"></i> Assignments in this batch</h2></div>
+<div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Subject</th><th>Dept</th><th>Priority</th><th>Status</th><th>Assigned agent</th></tr></thead><tbody>
 {% for r in rows %}
 <tr>
   <td class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=r.ticketno) }}">{{ r.ticketno }}</a></td>
@@ -28,5 +31,5 @@
   <td class="small">{{ r.agent_name or '— (unassigned)' }}</td>
 </tr>
 {% else %}<tr><td colspan="6" class="empty">No assignment rows recorded for this batch.</td></tr>{% endfor %}
-</tbody></table></div>
+</tbody></table></div></div>
 {% endblock %}

@@ -7,17 +7,18 @@
     <div class="card card-pad">
       <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <div>
-          <span class="mono muted">{{ t.ticketno }}</span>
-          <h2 style="margin:.2rem 0">{{ t.subject }}</h2>
-          <p class="muted small">{{ t.customer_name }} · {{ t.created_at[:16] }} · dept {{ t.department_name or t.department or '—' }}</p>
+          <span class="mono muted"><i class="bi bi-ticket-perforated"></i> {{ t.ticketno }}</span>
+          <h2 style="margin:.25rem 0">{{ t.subject }}</h2>
+          <p class="muted small"><i class="bi bi-person"></i> {{ t.customer_name }} · {{ t.created_at[:16] }} · dept {{ t.department_name or t.department or '—' }}</p>
         </div>
-        <div>
+        <div class="pill-row">
           <span class="badge {{ t.priority }}">{{ t.priority }}</span>
           <span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span>
           {% if t.duplicate_flag %}<span class="pill">duplicate review</span>{% endif %}
           {% if t.fraud_flag %}<span class="pill">security</span>{% endif %}
         </div>
       </div>
+
       {% set steps = ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Closed'] %}
       {% set order = {'Submitted': 0, 'Under Review': 1, 'In Progress': 2, 'Resolved': 3, 'Closed': 4} %}
       {% set cur = 5 if t.status == 'Closed' else order.get(t.status, 0) %}
@@ -29,8 +30,9 @@
         {% if not loop.last %}<div class="tl-line {{ 'done' if loop.index0 < cur }}"></div>{% endif %}
         {% endfor %}
       </div>
-      <p style="white-space:pre-wrap;line-height:1.55">{{ t.description }}</p>
-      {% if t.assigned_agent_id %}<p class="small muted">Assigned to {{ t.agent_name or ('agent #' ~ t.assigned_agent_id) }}</p>{% endif %}
+
+      <p style="white-space:pre-wrap;line-height:1.6;color:var(--text-secondary)">{{ t.description }}</p>
+      {% if t.assigned_agent_id %}<p class="small muted"><i class="bi bi-person-badge"></i> Assigned to {{ t.agent_name or ('agent #' ~ t.assigned_agent_id) }}</p>{% endif %}
       {% if t.needs_supervisor %}<div class="alert warning">This ticket needs supervisor attention (unassigned overflow).</div>{% endif %}
       {% if view_role == 'customer' and t.duplicate_flag %}
       <div class="alert info">We found similar tickets already in the queue — our team will review them and merge if they describe the same issue. No action needed from you; you'll be updated as usual.</div>
@@ -39,30 +41,30 @@
       {% if can_act %}
       <div class="actions">
         {% if not t.assigned_agent_id and t.status == 'Submitted' %}
-        <form method="post"><input type="hidden" name="action" value="claim"><button class="btn primary sm" type="submit">Claim</button></form>
+        <form method="post"><input type="hidden" name="action" value="claim"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-hand-index"></i> Claim</button></form>
         {% endif %}
         {% if t.status in ['Submitted','Under Review'] %}
-        <form method="post"><input type="hidden" name="action" value="start"><button class="btn ghost sm" type="submit">Start</button></form>
+        <form method="post"><input type="hidden" name="action" value="start"><button class="btn btn-ghost btn-sm" type="submit"><i class="bi bi-play"></i> Start</button></form>
         {% endif %}
         {% if t.status == 'In Progress' %}
-        <form method="post"><input type="hidden" name="action" value="resolve"><button class="btn ok sm" type="submit">Resolve</button></form>
+        <form method="post"><input type="hidden" name="action" value="resolve"><button class="btn btn-ok btn-sm" type="submit"><i class="bi bi-check2-circle"></i> Resolve</button></form>
         {% endif %}
         {% if t.status in ['In Progress','Resolved'] %}
-        <form method="post"><input type="hidden" name="action" value="close"><button class="btn bad sm" type="submit">Close</button></form>
+        <form method="post"><input type="hidden" name="action" value="close"><button class="btn btn-bad btn-sm" type="submit"><i class="bi bi-x-circle"></i> Close</button></form>
         {% endif %}
       </div>
       {% endif %}
     </div>
 
-    <div class="card card-pad" style="margin-top:1rem">
-      <h2>Conversation</h2>
+    <div class="card card-pad mt-1">
+      <h2><i class="bi bi-chat-square-text"></i> Conversation</h2>
       {% for m in ctx.messages %}
-        <div class="msg"><div class="meta"><b>{{ m.sender_name or m.sender_type }}</b> · {{ m.sender_type }} · {{ m.created_at[:16] }}</div>{{ m.body }}</div>
+        <div class="msg {{ m.sender_type }}"><div class="meta"><b>{{ m.sender_name or m.sender_type }}</b> · {{ m.sender_type }} · {{ m.created_at[:16] }}</div>{{ m.body }}</div>
       {% else %}<div class="empty">No messages yet.</div>{% endfor %}
       <form class="form" method="post" style="margin-top:.8rem">
         {% if view_role == 'staff' %}<input type="hidden" name="action" value="reply">{% endif %}
         <div class="field"><textarea name="body" required placeholder="Write a reply…"></textarea></div>
-        <button class="btn primary sm" type="submit">Send reply</button>
+        <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-send"></i> Send reply</button>
       </form>
     </div>
   </div>
@@ -70,31 +72,31 @@
   <div>
     {% if view_role == 'staff' %}
     <div class="card card-pad">
-      <h2>AI analysis</h2>
+      <h2><i class="bi bi-cpu"></i> AI analysis</h2>
       <div class="kv">
         <b>Topic</b><span>{{ t.category_topic or '—' }}</span>
         <b>Department</b><span>{{ t.department or '—' }} (deptid {{ t.deptid or '—' }})</span>
         <b>Fraud rule</b><span>{{ t.fraud_rule or 'clear' }}</span>
         {% if ctx.bot_review %}<b>Bot decision</b><span>{{ ctx.bot_review.decision or 'pending' }}</span>{% endif %}
       </div>
-      <h3 style="margin-top:1rem">Why this priority</h3>
+      <h3 style="margin-top:1rem"><i class="bi bi-flag"></i> Why this priority</h3>
       <div class="alert info" style="margin:0">{{ t.priority_reason or 'Rule-based priority engine — default Medium (no urgency/failure keywords detected).' }}</div>
-      <h3 style="margin-top:1rem">Bot-risk score</h3>
+      <h3 style="margin-top:1rem"><i class="bi bi-robot"></i> Bot-risk score</h3>
       {% if ctx.bot_score %}
-      <div class="scorebar"><div style="width:{{ (ctx.bot_score.score * 100)|round(1) }}%"></div></div>
-      <p class="small muted" style="margin:.3rem 0 0">
+      <div class="scorebar"><div class="{{ 'hot' if ctx.bot_score.score >= 0.45 }}" style="width:{{ (ctx.bot_score.score * 100)|round(1) }}%"></div></div>
+      <p class="small muted" style="margin:.4rem 0 0">
         {{ '%.3f'|format(ctx.bot_score.score) }} · review status: {{ ctx.bot_score.review_status }}
         {% if ctx.bot_review and ctx.bot_review.decision %} · human decision: {{ ctx.bot_review.decision }}{% endif %}
         · thresholds: review ≥ 0.45, high-precision ≥ 0.60
       </p>
       {% else %}<p class="small muted">Not scored (bot features unavailable for this ticket).</p>{% endif %}
-      <p class="small muted" style="margin-top:.8rem">All AI outputs are advisory — a human approves every flag before action.</p>
+      <p class="small muted" style="margin-top:.8rem"><i class="bi bi-info-circle"></i> All AI outputs are advisory — a human approves every flag before action.</p>
     </div>
     {% endif %}
 
     {% if t.duplicate_flag or ctx.dup_candidates %}
-    <div class="card card-pad" style="margin-top:1rem">
-      <h2>Duplicate candidates</h2>
+    <div class="card card-pad mt-1">
+      <h2><i class="bi bi-files"></i> Duplicate candidates</h2>
       {% for d in ctx.dup_candidates %}
         <div class="msg">
           <div class="meta"><span class="mono">{{ d.candidate_ticketno or '—' }}</span> · {{ d.stage }} · J {{ '%.2f'|format(d.jaccard or 0) }}{% if d.cosine %} · C {{ '%.2f'|format(d.cosine) }}{% endif %} · {{ d.status }}</div>
@@ -105,7 +107,7 @@
     {% endif %}
 
     {% if view_role == 'customer' and t.fraud_flag %}
-    <div class="card card-pad" style="margin-top:1rem"><h2>Security note</h2><p class="small muted">This ticket was routed for security review. Do not share passwords, OTPs or payment details in replies.</p></div>
+    <div class="card card-pad mt-1"><h2><i class="bi bi-shield-lock"></i> Security note</h2><p class="small muted">This ticket was routed for security review. Do not share passwords, OTPs or payment details in replies.</p></div>
     {% endif %}
   </div>
 </div>

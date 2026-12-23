@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Duplicate Review — TicketGuard{% endblock %}
 {% block content %}
-<div class="card"><div class="card-pad" style="display:flex;justify-content:space-between;align-items:center">
-  <h2>Pending duplicate proposals</h2><a class="btn ghost sm" href="{{ url_for('supervisor_dashboard') }}">Back</a>
-</div>
-{% if rows %}
-<table><thead><tr><th>New ticket</th><th>Candidate</th><th>Scores</th><th>Stage</th><th>Decision</th></tr></thead><tbody>
+<div class="card">
+  <div class="card-head">
+    <h2><i class="bi bi-files"></i> Pending duplicate proposals</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('supervisor_dashboard') }}"><i class="bi bi-arrow-left"></i> Back</a>
+  </div>
+  <div class="table-wrap">
+  {% if rows %}
+  <table><thead><tr><th>New ticket</th><th>Candidate</th><th>Scores</th><th>Stage</th><th>Decision</th></tr></thead><tbody>
 {% for r in rows %}
 <tr>
   <td style="max-width:280px"><span class="mono">{{ r.new_ticketno }}</span><div class="small"><b>{{ r.new_subject }}</b></div><div class="small muted">{{ (r.new_description or '')[:120] }}</div></td>
@@ -14,14 +17,15 @@
   <td class="small">{{ r.stage }}</td>
   <td>
     <form method="post" action="{{ url_for('duplicate_decision', cid=r.id) }}" class="actions" style="margin:0">
-      <button class="btn ok sm" name="decision" value="approved" type="submit">Approve</button>
-      <button class="btn bad sm" name="decision" value="rejected" type="submit">Reject</button>
-      <button class="btn ghost sm" name="decision" value="unsure" type="submit">Unsure</button>
+      <button class="btn btn-ok btn-sm" name="decision" value="approved" type="submit"><i class="bi bi-check2"></i> Approve</button>
+      <button class="btn btn-bad btn-sm" name="decision" value="rejected" type="submit"><i class="bi bi-x"></i> Reject</button>
+      <button class="btn btn-ghost btn-sm" name="decision" value="unsure" type="submit"><i class="bi bi-question"></i> Unsure</button>
     </form>
   </td>
 </tr>
 {% endfor %}
 </tbody></table>
-{% else %}<div class="empty">No pending duplicate proposals.</div>{% endif %}
+  {% else %}<div class="empty"><i class="bi bi-check2-circle" style="font-size:1.6rem;display:block;margin-bottom:.4rem"></i>No pending duplicate proposals.</div>{% endif %}
+  </div>
 </div>
 {% endblock %}

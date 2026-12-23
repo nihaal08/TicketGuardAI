@@ -1,54 +1,64 @@
 {% extends "base.html" %}
 {% block title %}Customer Dashboard — TicketGuard{% endblock %}
 {% block content %}
-<div class="grid cols-4" style="margin-bottom:1rem">
-  <div class="card stat"><div class="label">Total</div><div class="value">{{ stats.total }}</div></div>
-  <div class="card stat"><div class="label">Open</div><div class="value">{{ stats.open }}</div></div>
-  <div class="card stat"><div class="label">In progress</div><div class="value">{{ stats.in_progress }}</div></div>
-  <div class="card stat"><div class="label">Duplicate flags</div><div class="value">{{ stats.duplicates }}</div></div>
+<div class="section-title-row">
+  <div>
+    <h2 style="margin:0">Welcome back, {{ g.user.name }}</h2>
+    <p class="small muted" style="margin:.2rem 0 0">Here's how your support tickets are doing.</p>
+  </div>
+  <a class="btn btn-accent" href="{{ url_for('create_ticket') }}"><i class="bi bi-plus-circle"></i> New Ticket</a>
 </div>
+
+<div class="grid cols-4 mb-1">
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-ticket-perforated"></i></div><div class="label">Total</div><div class="value">{{ stats.total }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div class="label">Open</div><div class="value">{{ stats.open }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-arrow-repeat"></i></div><div class="label">In progress</div><div class="value">{{ stats.in_progress }}</div></div>
+  <div class="card stat"><div class="stat-icon"><i class="bi bi-files"></i></div><div class="label">Duplicate flags</div><div class="value">{{ stats.duplicates }}</div></div>
+</div>
+
 {% if stats.total %}
-<div class="card card-pad" style="margin-bottom:1rem">
-  <h2>My ticket breakdown</h2>
+<div class="card card-pad mb-1">
+  <h2><i class="bi bi-bar-chart"></i> My ticket breakdown</h2>
   <div class="stackbar">
     {% for s, c in status_counts.items() %}{% if c %}<div class="st-{{ s|replace(' ','-') }}" style="width:{{ (c / stats.total * 100)|round(1) }}%" title="{{ s }}: {{ c }}"></div>{% endif %}{% endfor %}
   </div>
   <div class="stack-legend">
-    {% for s, c in status_counts.items() %}{% if c %}<span><i class="st-{{ s|replace(' ','-') }}" style="background:currentColor"></i>{{ s }} · {{ c }}</span>{% endif %}{% endfor %}
+    {% for s, c in status_counts.items() %}{% if c %}<span><i class="st-{{ s|replace(' ','-') }}"></i>{{ s }} · {{ c }}</span>{% endif %}{% endfor %}
   </div>
-  <div class="grid cols-2" style="margin-top:.9rem">
+  <div class="grid cols-2 mt-2">
     <div><h3>Status</h3><div class="barchart">
       {% set mx = (status_counts.values()|list|max) or 1 %}
       {% for s, c in status_counts.items() %}{% if c %}
-      <div class="bar-row"><span class="bar-label">{{ s }}</span><span class="bar-track"><span class="bar-fill st-{{ s|replace(' ','-') }}" style="display:block;width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
+      <div class="bar-row"><span class="bar-label">{{ s }}</span><span class="bar-track"><span class="bar-fill st-{{ s|replace(' ','-') }}" style="width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
       {% endif %}{% endfor %}
     </div></div>
     <div><h3>Priority</h3><div class="barchart">
       {% set mx = (prio_counts.values()|list|max) or 1 %}
       {% for p, c in prio_counts.items() %}{% if c %}
-      <div class="bar-row"><span class="bar-label">{{ p }}</span><span class="bar-track"><span class="bar-fill prio-{{ p }}" style="display:block;width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
+      <div class="bar-row"><span class="bar-label">{{ p }}</span><span class="bar-track"><span class="bar-fill prio-{{ p }}" style="width:{{ (c / mx * 100)|round(1) }}%"></span></span><span class="bar-val">{{ c }}</span></div>
       {% endif %}{% endfor %}
     </div></div>
   </div>
 </div>
 {% endif %}
+
 <div class="card">
-  <div class="card-pad" style="display:flex;justify-content:space-between;align-items:center">
-    <h2>Recent tickets</h2><a class="btn primary" href="{{ url_for('create_ticket') }}">New ticket</a>
-  </div>
+  <div class="card-head"><h2><i class="bi bi-clock-history"></i> Recent tickets</h2></div>
+  <div class="table-wrap">
   {% if tickets %}
   <table><thead><tr><th>Ticket</th><th>Subject</th><th>Priority</th><th>Status</th><th>Dept</th><th>Created</th></tr></thead><tbody>
     {% for t in tickets[:10] %}
     <tr>
-      <td class="mono">{{ t.ticketno }}</td>
+      <td class="mono"><a href="{{ url_for('ticket_detail', ticketno=t.ticketno) }}">{{ t.ticketno }}</a></td>
       <td>{{ t.subject }}{% if t.duplicate_flag %} <span class="pill">dup?</span>{% endif %}{% if t.fraud_flag %} <span class="pill">security</span>{% endif %}</td>
       <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
       <td><span class="badge {{ t.status|replace(' ','-') }}">{{ t.status }}</span></td>
-      <td>{{ t.department or '—' }}</td>
+      <td class="small">{{ t.department or '—' }}</td>
       <td class="small muted">{{ t.created_at[:16] }}</td>
     </tr>
     {% endfor %}
   </tbody></table>
-  {% else %}<div class="empty">No tickets yet — create your first one.</div>{% endif %}
+  {% else %}<div class="empty"><i class="bi bi-inbox" style="font-size:1.6rem;display:block;margin-bottom:.4rem"></i>No tickets yet — create your first one.</div>{% endif %}
+  </div>
 </div>
 {% endblock %}

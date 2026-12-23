@@ -1,28 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Bot Reviews — TicketGuard{% endblock %}
 {% block content %}
-<div class="card"><div class="card-pad" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem">
-  <h2>Pending bot reviews</h2>
-  <div class="small muted">Budget today: {{ budget.used_n }} / {{ budget.limit_n }} used</div>
-</div>
-{% if rows %}
-<table><thead><tr><th>Ticket</th><th>Customer</th><th>Score</th><th>Features</th><th>Decision</th></tr></thead><tbody>
+<div class="card">
+  <div class="card-head" style="flex-wrap:wrap;gap:.8rem">
+    <h2><i class="bi bi-robot"></i> Pending bot reviews</h2>
+    <div class="small muted"><i class="bi bi-speedometer2"></i> Budget today: {{ budget.used_n }} / {{ budget.limit_n }} used</div>
+  </div>
+  <div class="table-wrap">
+  {% if rows %}
+  <table><thead><tr><th>Ticket</th><th>Customer</th><th>Score</th><th>Features</th><th>Decision</th></tr></thead><tbody>
 {% for r in rows %}
 <tr>
   <td><span class="mono"><a href="{{ url_for('agent_ticket_detail', ticketno=r.ticketno) }}">{{ r.ticketno }}</a></span><div class="small muted">{{ r.subject[:80] }}</div></td>
   <td class="small">{{ r.customer_name }}</td>
-  <td><b>{{ '%.3f'|format(r.score) }}</b><div class="scorebar" style="width:90px"><div style="width:{{ (r.score*100)|round(1) }}%"></div></div></td>
+  <td><b>{{ '%.3f'|format(r.score) }}</b><div class="scorebar" style="width:90px"><div class="{{ 'hot' if r.score >= 0.45 }}" style="width:{{ (r.score*100)|round(1) }}%"></div></div></td>
   <td class="small mono">{% for k,v in r.features.items() %}{{ k }}={{ '%.2f'|format(v) }}<br>{% endfor %}</td>
   <td>
     <form method="post" action="{{ url_for('bot_review_decision', rid=r.id) }}" class="actions" style="margin:0">
-      <button class="btn ok sm" name="decision" value="legit" type="submit">Legit</button>
-      <button class="btn bad sm" name="decision" value="bot" type="submit">Bot</button>
-      <button class="btn ghost sm" name="decision" value="unsure" type="submit">Unsure</button>
+      <button class="btn btn-ok btn-sm" name="decision" value="legit" type="submit"><i class="bi bi-person-check"></i> Legit</button>
+      <button class="btn btn-bad btn-sm" name="decision" value="bot" type="submit"><i class="bi bi-robot"></i> Bot</button>
+      <button class="btn btn-ghost btn-sm" name="decision" value="unsure" type="submit"><i class="bi bi-question"></i> Unsure</button>
     </form>
   </td>
 </tr>
 {% endfor %}
 </tbody></table>
-{% else %}<div class="empty">No pending bot reviews.</div>{% endif %}
+  {% else %}<div class="empty"><i class="bi bi-check2-circle" style="font-size:1.6rem;display:block;margin-bottom:.4rem"></i>No pending bot reviews.</div>{% endif %}
+  </div>
 </div>
 {% endblock %}
