@@ -4,9 +4,14 @@ Usage (from ml_pipelines/):  ../venv/Scripts/python.exe run_notebook.py <file.ip
 Prints 'ALL CELLS OK' on success; exits non-zero on the first failing cell.
 """
 import json
+import os
 import sys
 import traceback
 from pathlib import Path
+
+os.environ.setdefault('MPLBACKEND', 'Agg')   # headless: never block on plt.show()
+import matplotlib
+matplotlib.use('Agg')
 
 nb_path = Path(sys.argv[1])
 nb = json.loads(nb_path.read_text(encoding='utf-8'))

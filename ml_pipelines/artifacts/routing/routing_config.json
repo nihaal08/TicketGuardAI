@@ -7,8 +7,8 @@
   },
   "default_capacity": 10,
   "open_statuses": [
-    "Under Review",
     "In Progress",
+    "Under Review",
     "Submitted"
   ],
   "unassigned_penalty": 1000.0,

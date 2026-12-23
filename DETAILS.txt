@@ -8,11 +8,10 @@ Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: full 30-seed x 3-rate routing simulation done (270 days, real
-             numbers in §8); frontend upgraded (status timeline, CSS bar
-             charts on dashboards, workload meter, pipeline strip, footer);
-             calibration CSV sanitised (PII columns dropped); 'extends
-             CompassIQ' wording fixed -> standalone; verify_app.py 40/40
+Last update: report visualisations added to all 4 notebooks (matplotlib,
+             ALL CELLS OK re-verified); matplotlib==3.11.2 added to
+             requirements.txt; run_notebook.py now forces Agg backend;
+             earlier: full 30-seed x 3-rate routing simulation done
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -115,7 +114,14 @@ TicketGuard-AI/
 4. ML PIPELINES — RESULTS (all verified end-to-end in venv)
 --------------------------------------------------------------------------------
 Run order: duplicate -> bot -> category -> routing (any order; routing last is typical) (top-to-bottom each notebook).
-Test runner used during dev: executes every cell and reports ALL CELLS OK.
+Test runner used during dev: ml_pipelines/run_notebook.py executes every cell
+(headless Agg backend) and reports ALL CELLS OK.
+Every notebook ends with a "Report visualisations" section (matplotlib):
+duplicate -> Jaccard dists / precision-by-band / confusion matrix;
+bot -> score dists + thresholds / ROC / threshold sweep / feature importance;
+category -> confusion matrix / per-class F1 / topic distribution;
+routing -> policy comparison grids (TTR, SLA, unassigned, TTA, imbalance)
++ throughput ratio. Run in VS Code/Jupyter to see the plots inline.
 
 duplicate_detection.ipynb   (Module 1)
   - Pool: it_support_tickets.csv, 47,837 rows -> 0 exact dupes; demo caps at
@@ -230,7 +236,7 @@ priority_rules.py             (shared module — Flask services will import it)
 Dependencies (installed in venv only — nothing in system Python):
   pulp==2.9.0 (PINNED — PuLP 4.x breaks API), datasketch, simpy==4.1.2,
   flask, flask-wtf, python-dotenv, scikit-learn, imbalanced-learn, joblib,
-  numpy, pandas, nltk, scipy, pytest, jupyter(optional)
+  numpy, pandas, nltk, scipy, matplotlib (report plots), pytest, jupyter(optional)
 
 --------------------------------------------------------------------------------
 6. OPEN DECISIONS / ASSUMPTIONS (from guide — confirm with supervisor)
