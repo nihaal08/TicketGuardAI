@@ -1,16 +1,18 @@
 ================================================================================
 TICKETGUARD — PROJECT DETAILS
 ================================================================================
-AI-based extension of the CompassIQ ticket-management concept.
+Standalone AI-based customer-support ticket platform: duplicate detection,
+bot screening and workload-aware routing (Flask + SQLite demo app).
 Repository : https://github.com/nihaal08/TicketGuardAI  (branch: main)
 Local path : C:\Users\nihal\OneDrive\Desktop\TicketGuard-AI
 Synopsis   : "TicketGuard: Duplicate Detection, Bot Screening and
              Workload-Aware Routing for Customer Support"
 Student    : Mohamed Nihal — MES25MCA-2037 — Roll 37
-Last update: verify_app.py added — 40-check end-to-end test of the demo web app
-             (temp DB, all roles/pages/ML hooks; RESULT: 40 passed, 0 failed);
-             requirements.txt + demo Flask+SQLite+vanilla-JS web app already in
-             place; flask_guide.txt remains the detailed frontend reference
+Last update: full 30-seed x 3-rate routing simulation done (270 days, real
+             numbers in §8); frontend upgraded (status timeline, CSS bar
+             charts on dashboards, workload meter, pipeline strip, footer);
+             calibration CSV sanitised (PII columns dropped); 'extends
+             CompassIQ' wording fixed -> standalone; verify_app.py 40/40
 
 --------------------------------------------------------------------------------
 1. WHAT THE PROJECT IS
@@ -72,6 +74,8 @@ TicketGuard-AI/
 │   │                                     works from any working directory)
 │   ├── verify_models.py                 (19-check artifact test: loads every saved
 │   │                                     model, predicts on new inputs)
+│   ├── run_notebook.py                  (exec all code cells top-to-bottom;
+│   │                                     usage: python run_notebook.py <file.ipynb>)
 │   ├── processed/                       (experiment outputs)
 │   └── artifacts/                       (saved models + configs)
 ├── app.py                               (Flask demo app — routes, auth, AI wiring)
@@ -98,14 +102,14 @@ TicketGuard-AI/
                                  -> routing_simulation.ipynb (arrival texts)
 
   routing_calibration_tickets.csv 20,000 rows | dated support tickets
-      (Ticket_ID, Customer_Name, Customer_Email, Ticket_Subject,
-       Ticket_Description, Issue_Category, Priority_Level, Ticket_Channel,
-       Submission_Date, Resolution_Time_Hours, Assigned_Agent,
-       Satisfaction_Score)
+      (Ticket_ID, Ticket_Subject, Ticket_Description, Issue_Category,
+       Priority_Level, Ticket_Channel, Submission_Date,
+       Resolution_Time_Hours, Satisfaction_Score)
       -> routing_simulation.ipynb — AGGREGATE STATS ONLY
          (arrival rate 27.4/day, priority mix, per-category median hours)
-      WARNING: contains names/emails — included in the public repo by user
-      decision; consider a sanitised version later.
+      SANITISED: Customer_Name / Customer_Email / Assigned_Agent dropped
+      (notebooks never used them). NOTE: PII still exists in git history —
+      full erasure would require history rewrite (not done).
 
 --------------------------------------------------------------------------------
 4. ML PIPELINES — RESULTS (all verified end-to-end in venv)
@@ -185,7 +189,7 @@ routing_simulation.ipynb    (Module 3)
     CORRECT overflow behaviour, not a bug.
   - Priority now rule-based on real text (priority_rules.py, Cell 6d):
     emergent mix Low .514 / Med .259 / High .224 / Crit .003.
-  - CompassIQ compatibility contract documented (Cell 2b/6c): every
+  - Schema-compatibility contract documented (Cell 2b/6c): every
     assignment writes deptid AND assigned_agent_id; claim fallback preserved.
   - Artefacts: artifacts/routing/routing_config.json + routing_summary.csv
 
@@ -247,21 +251,46 @@ Dependencies (installed in venv only — nothing in system Python):
   [x] duplicate_labelling_worksheet.csv labelled (single reviewer; P=0.87 R=1.0 F1=0.93).
       Second-review packet ready: processed/second_review_packet.csv
       (163 non-identical pairs) — needs ONE human reviewer for Cohen's kappa.
-  [ ] Fix synopsis wording: it says "extends the CompassIQ triage system" —
-      TicketGuard is standalone; reword if needed.
-  [ ] Run full 30-seed x 3-rate simulation for report numbers.
+  [x] Synopsis wording fixed in repo: DETAILS.txt + routing notebook now
+      describe TicketGuard as standalone (CompassIQ = schema reference only).
+      User must update the submitted synopsis doc separately if needed.
+  [x] Full simulation run: SEEDS=1-30, RATE_MULTS=[1.0,3.0,5.0] — 270 days.
+      Results in §8; processed/routing_experiment_results.csv has all rows.
   [x] Demo Flask app built and verified: customer submit -> duplicate/category/
       priority/fraud/bot -> supervisor reviews -> ILP routing batch -> agent
       queue. database/ is local-only (gitignored); detailed frontend design is
       still future work per flask_guide.txt.
   [ ] Fraud keyword rule is now implemented in services/fraud_rule.py and wired
       into ticket creation (Fraud deptid=5 routing).
-  [ ] Sanitised version of routing_calibration_tickets.csv (PII) — optional.
+  [x] Calibration CSV sanitised — Customer_Name/Email/Assigned_Agent dropped;
+      duplicate_detection + routing_simulation re-run ALL CELLS OK.
 
 --------------------------------------------------------------------------------
 8. KEY RESULTS SNAPSHOT (for report)
 --------------------------------------------------------------------------------
   Duplicate P=0.8715 R=1.0 F1=0.9313 | Category macro-F1 0.857 |
-  Bot test acc 0.84 |
-  ILP solver: Optimal on demo batch; sim shows ILP vs baselines over seeds.
+  Bot test acc 0.85 (GradientBoosting, F1 0.852, AUC 0.933) |
+
+  Routing simulation — FULL RUN: 30 seeds x {1x,3x,5x} arrival rate x
+  {round_robin, least_loaded, ilp_batch} = 270 simulated days
+  (processed/routing_experiment_results.csv). Mean metrics:
+
+    rate   policy        TTA mean  TTR mean  SLA share  imbalance  unassigned
+    1.0x   round_robin     0.000    39.187     0.449      3.377      1.767
+    1.0x   least_loaded    0.000    39.187     0.449      3.377      1.767
+    1.0x   ilp_batch       0.041    39.137     0.438      3.362      1.767
+    3.0x   round_robin     0.000    40.153     0.436      4.499     36.800
+    3.0x   least_loaded    0.000    40.153     0.436      4.499     36.800
+    3.0x   ilp_batch       0.041    40.044     0.424      4.502     36.733
+    5.0x   round_robin     0.000    40.327     0.432      4.753     85.400
+    5.0x   least_loaded    0.000    40.327     0.432      4.753     85.400
+    5.0x   ilp_batch       0.041    40.471     0.418      4.777     85.567
+
+  Honest reading for the report: ILP pays ~2.5 min mean assignment delay
+  (5-min batch window; TTA p90 = 0.073h) and lands within noise of the
+  greedy baselines on TTR/SLA/unassigned. Its value is auditable,
+  constraint-aware assignment (priority weights + skills + capacity +
+  deterministic tie-breaks), not raw speed — state it that way.
+  Wilcoxon on TTA: ILP vs either baseline, diff -0.041h, p<0.0001 all rates.
+  Zero solver fallbacks in all 270 runs.
 ================================================================================
